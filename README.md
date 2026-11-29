@@ -25,6 +25,7 @@
 ## ポモドーロタイマー
 [https://koji-yamamoto-github.github.io/clock/](https://koji-yamamoto-github.github.io/clock/)
 
+## SNSまとめて検索
 [https://koji-yamamoto-github.github.io/SearchGTI/](https://koji-yamamoto-github.github.io/SearchGTI/)
 
 ## 画像一括リサイズ・トリミング
