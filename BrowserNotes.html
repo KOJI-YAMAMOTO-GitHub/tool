@@ -1,129 +1,568 @@
 <!doctype html>
-<html>
+<html lang="ja">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Browser Notes</title>
-    
     <style>
-        body {
-            font-size: 16px; 
-            line-height: 1.2;
-            padding: 0;
+        :root {
+            --bg: #ffffff;
+            --bg-subtle: #f7f7f7;
+            --bg-hover: #efefef;
+            --bg-active: #e4e4e4;
+            --fg: #1a1a1a;
+            --fg-muted: #666666;
+            --fg-faint: #999999;
+            --border: #dcdcdc;
+            --border-strong: #b8b8b8;
+            --accent: #222222;
+            --accent-fg: #ffffff;
+            --danger: #8a1f1f;
+            --focus-ring: rgba(0, 0, 0, 0.2);
+            --editor-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Noto Sans Mono CJK JP", "BIZ UDGothic", monospace;
+            --editor-font-sans: system-ui, -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+            --editor-font-size: 15px;
+            --editor-line-height: 1.6;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #141414;
+                --bg-subtle: #1c1c1c;
+                --bg-hover: #262626;
+                --bg-active: #303030;
+                --fg: #e8e8e8;
+                --fg-muted: #a3a3a3;
+                --fg-faint: #737373;
+                --border: #333333;
+                --border-strong: #555555;
+                --accent: #e8e8e8;
+                --accent-fg: #141414;
+                --danger: #e07070;
+                --focus-ring: rgba(255, 255, 255, 0.25);
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
             margin: 0;
+            padding: 0;
+            height: 100%;
+            background: var(--bg);
+            color: var(--fg);
+            font-family: var(--editor-font-sans);
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        body {
             display: flex;
             flex-direction: column;
             height: 100vh;
-        }
-
-        /* 上部コントロールエリア */
-        .controls {
-            padding: 10px;
-            background: #f5f5f5;
-            border-bottom: 1px solid #ddd;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 5px;
-            align-items: center;
-        }
-
-        input[type="button"] {
-            padding: 10px 15px;
-            font-size: 14px;
-            cursor: pointer;
-            border: 1px solid #ccc;
-            background: #eee;
-            border-radius: 4px;
-            font-family: inherit;
-        }
-
-        input[type="button"]:hover {
-            background: #e0e0e0;
-        }
-
-        /* メインのレイアウト（左サイドバー、右エディタ） */
-        .main-container {
-            display: flex;
-            flex: 1;
+            height: 100dvh;
             overflow: hidden;
         }
 
-        /* 左側メモ一覧（サイドバー） */
+        button, input, select, textarea {
+            font-family: inherit;
+            color: inherit;
+        }
+
+        /* 上部ツールバー */
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+            padding: 6px 10px;
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+            z-index: 20;
+        }
+
+        .toolbar-group {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .toolbar-spacer {
+            flex: 1;
+            min-width: 8px;
+        }
+
+        .btn {
+            appearance: none;
+            background: var(--bg);
+            color: var(--fg);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 5px 10px;
+            font-size: 12px;
+            line-height: 1.2;
+            cursor: pointer;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn:hover {
+            background: var(--bg-hover);
+            border-color: var(--border-strong);
+        }
+
+        .btn:focus-visible {
+            outline: 2px solid var(--focus-ring);
+            outline-offset: 1px;
+        }
+
+        .btn.active,
+        .btn-primary {
+            background: var(--accent);
+            color: var(--accent-fg);
+            border-color: var(--accent);
+        }
+
+        .btn.active:hover,
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        .btn-danger {
+            color: var(--danger);
+        }
+
+        /* ドロップダウンメニュー */
+        .menu-wrap {
+            position: relative;
+        }
+
+        .menu-panel {
+            display: none;
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            min-width: 200px;
+            background: var(--bg);
+            border: 1px solid var(--border-strong);
+            border-radius: 4px;
+            padding: 4px;
+            z-index: 100;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+        }
+
+        .menu-panel.right {
+            left: auto;
+            right: 0;
+        }
+
+        .menu-wrap.open .menu-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .menu-item {
+            appearance: none;
+            background: transparent;
+            border: none;
+            text-align: left;
+            padding: 7px 10px;
+            font-size: 12px;
+            border-radius: 3px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            color: var(--fg);
+        }
+
+        .menu-item:hover {
+            background: var(--bg-hover);
+        }
+
+        .menu-item.danger {
+            color: var(--danger);
+        }
+
+        .menu-item .hint {
+            color: var(--fg-faint);
+            font-size: 11px;
+        }
+
+        .menu-sep {
+            height: 1px;
+            background: var(--border);
+            margin: 3px 4px;
+        }
+
+        /* 検索・置換バー */
+        .find-bar {
+            display: none;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .find-bar.open {
+            display: flex;
+        }
+
+        .find-input {
+            background: var(--bg);
+            border: 1px solid var(--border-strong);
+            border-radius: 3px;
+            padding: 4px 8px;
+            font-size: 12px;
+            width: 190px;
+            max-width: 100%;
+        }
+
+        .find-input:focus {
+            outline: 2px solid var(--focus-ring);
+            outline-offset: -1px;
+        }
+
+        .find-opt {
+            padding: 3px 7px;
+            font-size: 11px;
+            border: 1px solid var(--border);
+            background: var(--bg);
+            border-radius: 3px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .find-opt.active {
+            background: var(--accent);
+            color: var(--accent-fg);
+            border-color: var(--accent);
+        }
+
+        .find-status {
+            font-size: 11px;
+            color: var(--fg-muted);
+            min-width: 64px;
+        }
+
+        /* メインレイアウト */
+        .main-container {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* 左サイドバー */
         .sidebar {
-            width: 125px;
-            background: #fafafa;
-            border-right: 1px solid #ddd;
-            overflow-y: auto;
-            padding: 10px 0;
-            box-sizing: border-box;
-            transition: margin-left 0.2s ease;
+            width: 220px;
+            flex-shrink: 0;
+            background: var(--bg-subtle);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: width 0.16s ease, opacity 0.16s ease;
         }
 
         .sidebar.closed {
-            margin-left: -126px;
+            width: 0;
+            border-right: none;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .sidebar-header {
+            padding: 8px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-search {
+            width: 100%;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 5px 8px;
+            font-size: 12px;
+        }
+
+        .sidebar-meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
         }
 
         .sidebar-title {
-            font-size: 12px;
-            color: #666;
-            padding: 0 10px 5px 10px;
-            border-bottom: 1px solid #eee;
-            margin-bottom: 5px;
+            font-size: 11px;
+            color: var(--fg-muted);
+            font-weight: 600;
+        }
+
+        .sidebar-sort {
+            font-size: 11px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 2px 4px;
+        }
+
+        .note-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 4px 0;
         }
 
         .note-item {
-            padding: 12px 10px;
+            padding: 8px 10px;
             cursor: pointer;
-            font-size: 13px;
-            border-bottom: 1px solid #f0f0f0;
-            word-break: break-all;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
         }
 
         .note-item:hover {
-            background: #f0f0f0;
+            background: var(--bg-hover);
         }
 
         .note-item.active {
-            background: #e0e0e0;
+            background: var(--bg-active);
+        }
+
+        .note-item-top {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .note-item-title {
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+        }
+
+        .note-badge {
+            font-size: 9px;
+            padding: 1px 4px;
+            border: 1px solid var(--border-strong);
+            border-radius: 2px;
+            color: var(--fg-muted);
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+
+        .note-item-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--fg-faint);
+        }
+
+        .note-item-actions {
+            display: none;
+            gap: 2px;
+        }
+
+        .note-item:hover .note-item-actions,
+        .note-item.active .note-item-actions {
+            display: flex;
+        }
+
+        .icon-btn {
+            appearance: none;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: var(--fg-muted);
+            padding: 1px 4px;
+            border-radius: 2px;
+            font-size: 11px;
+            line-height: 1;
+        }
+
+        .icon-btn:hover {
+            background: var(--bg);
+            color: var(--fg);
+        }
+
+        .icon-btn.pinned {
+            color: var(--fg);
             font-weight: bold;
         }
 
-        /* 右側エディタエリア */
+        /* エディタ領域 */
         .editor-container {
             flex: 1;
-            padding: 15px;
-            overflow-y: auto;
+            min-width: 0;
             display: flex;
             flex-direction: column;
-            box-sizing: border-box;
+            background: var(--bg);
+            overflow: hidden;
+        }
+
+        .title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg);
+            flex-shrink: 0;
         }
 
         #pagetitle {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 8px;
+            flex: 1;
+            min-width: 0;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 3px;
+            padding: 4px 6px;
             font-size: 16px;
-            margin-bottom: 15px;
-            border: 1px solid #ccc;
+            font-weight: 600;
+        }
+
+        #pagetitle:hover,
+        #pagetitle:focus {
+            border-color: var(--border-strong);
+            outline: none;
+            background: var(--bg-subtle);
+        }
+
+        .mode-switch-btn {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border: 1px solid var(--border-strong);
+            border-radius: 3px;
+            background: var(--bg-subtle);
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .mode-switch-btn:hover {
+            background: var(--bg-hover);
+        }
+
+        /* テキスト特化エディタ（textarea + 行番号ガター） */
+        .text-editor-wrap {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            position: relative;
+            overflow: hidden;
+            font-size: var(--editor-font-size);
+            line-height: var(--editor-line-height);
+        }
+
+        .text-editor-wrap.font-mono {
+            font-family: var(--editor-font-mono);
+        }
+
+        .text-editor-wrap.font-sans {
+            font-family: var(--editor-font-sans);
+        }
+
+        .line-gutter {
+            width: 52px;
+            flex-shrink: 0;
+            background: var(--bg-subtle);
+            border-right: 1px solid var(--border);
+            color: var(--fg-faint);
+            text-align: right;
+            user-select: none;
+            overflow: hidden;
+            padding: 10px 8px 40px 4px;
+            font-family: var(--editor-font-mono);
+            font-size: var(--editor-font-size);
+            line-height: var(--editor-line-height);
+        }
+
+        .line-gutter.hidden {
+            display: none;
+        }
+
+        .gutter-row {
+            display: block;
+            padding-right: 2px;
+        }
+
+        #textEditor {
+            flex: 1;
+            min-width: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            outline: none;
+            resize: none;
+            background: var(--bg);
+            color: var(--fg);
+            padding: 10px 14px 40px 12px;
+            margin: 0;
             font-family: inherit;
+            font-size: inherit;
+            line-height: inherit;
+            tab-size: 4;
+            overflow: auto;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
+            word-break: break-word;
+        }
+
+        #textEditor.no-wrap {
+            white-space: pre;
+            overflow-wrap: normal;
+            word-break: normal;
+        }
+
+        /* リッチエディタ（既存互換: 画像・装飾あり） */
+        .rich-editor-wrap {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 12px 16px 40px 16px;
+            display: none;
         }
 
         #textarea {
             outline: none;
             width: 100%;
-            flex: 1;
-            min-height: 350px;
-            padding: 10px 0;
-            box-sizing: border-box;
-            background-color: #fff;
+            min-height: 100%;
+            background: transparent;
+            color: var(--fg);
             border: none;
-            font-size: 18px;
+            font-size: var(--editor-font-size);
+            line-height: var(--editor-line-height);
             white-space: pre-wrap;
-            word-break: break-all;
+            word-break: break-word;
             overflow-wrap: break-word;
         }
 
-        /* 画像サイズ変更用ラッパー要素のスタイル */
+        #textarea.no-wrap {
+            white-space: pre;
+            overflow-x: auto;
+        }
+
+        /* 画像サイズ変更用ラッパー要素（既存互換） */
         .resizable-img-wrapper {
             display: inline-block;
             position: relative;
@@ -140,12 +579,10 @@
             max-width: 100%;
         }
 
-        /* 選択時の枠線表示 */
         .resizable-img-wrapper.selected {
-            outline: 2px solid #007bff;
+            outline: 2px solid var(--fg);
         }
 
-        /* 右下のサイズ調整ハンドル */
         .resizable-img-wrapper .resize-handle {
             display: none;
             position: absolute;
@@ -153,8 +590,8 @@
             bottom: -6px;
             width: 12px;
             height: 12px;
-            background-color: #007bff;
-            border: 1px solid #fff;
+            background-color: var(--accent);
+            border: 1px solid var(--bg);
             cursor: se-resize;
             border-radius: 2px;
             z-index: 10;
@@ -164,244 +601,1361 @@
             display: block;
         }
 
-        hr {
-            border: 0;
-            border-top: 1px solid #eee;
-            margin: 10px 0;
-            width: 100%;
+        /* ステータスバー */
+        .statusbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            padding: 4px 12px;
+            background: var(--bg-subtle);
+            border-top: 1px solid var(--border);
+            font-size: 11px;
+            color: var(--fg-muted);
+            font-family: var(--editor-font-mono);
+            flex-shrink: 0;
         }
 
+        .status-spacer {
+            flex: 1;
+        }
+
+        /* トースト通知 */
+        .toast {
+            position: fixed;
+            bottom: 36px;
+            right: 16px;
+            background: var(--accent);
+            color: var(--accent-fg);
+            padding: 8px 14px;
+            border-radius: 4px;
+            font-size: 12px;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(8px);
+            transition: opacity 0.18s ease, transform 0.18s ease;
+            z-index: 200;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* 隠し測定ミラー（折り返し行番号同期用） */
+        .gutter-mirror {
+            position: fixed;
+            top: -99999px;
+            left: -99999px;
+            visibility: hidden;
+            pointer-events: none;
+            white-space: pre-wrap;
+            overflow-wrap: break-word;
+            word-break: break-word;
+            padding: 0;
+            margin: 0;
+            border: 0;
+        }
+
+        /* モバイル対応 */
+        @media (max-width: 680px) {
+            .sidebar {
+                position: fixed;
+                top: 42px;
+                bottom: 24px;
+                left: 0;
+                z-index: 50;
+                width: 240px;
+                box-shadow: 4px 0 16px rgba(0, 0, 0, 0.15);
+            }
+            .sidebar.closed {
+                width: 0;
+                box-shadow: none;
+            }
+            .find-input {
+                width: 140px;
+            }
+            .statusbar {
+                gap: 8px;
+                font-size: 10px;
+            }
+        }
+
+        /* 印刷 / PDF出力 */
         @media print {
             body {
                 height: auto;
-                background: #fff;
+                overflow: visible;
+                background: #fff !important;
+                color: #000 !important;
             }
-            .controls, .sidebar, label, hr, .resize-handle {
+            .toolbar, .find-bar, .sidebar, .statusbar, .toast, .line-gutter, .mode-switch-btn, .resize-handle {
                 display: none !important;
+            }
+            .main-container, .editor-container, .text-editor-wrap, .rich-editor-wrap {
+                display: block !important;
+                overflow: visible !important;
+                height: auto !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .title-row {
+                border: none !important;
+                padding: 0 0 12px 0 !important;
+            }
+            #pagetitle {
+                font-size: 22px !important;
+                padding: 0 !important;
+                border: none !important;
+                color: #000 !important;
+            }
+            #textEditor {
+                height: auto !important;
+                overflow: visible !important;
+                white-space: pre-wrap !important;
+                padding: 0 !important;
+                color: #000 !important;
+            }
+            #textarea {
+                color: #000 !important;
             }
             .resizable-img-wrapper.selected {
                 outline: none !important;
             }
-            #pagetitle {
-                border: none !important;
-                padding: 0 !important;
-                font-size: 24px !important;
-                font-weight: bold !important;
-                margin-bottom: 20px !important;
-            }
-            .main-container, .editor-container {
-                display: block !important;
-                overflow: visible !important;
-                padding: 0 !important;
-                margin: 0 !important;
-            }
-            #textarea {
-                min-height: auto !important;
-                padding: 0 !important;
-            }
         }
     </style>
 </head>
-
 <body>
-    <div class="controls">
-        <input type="button" value="一覧表示/非表示" onclick="toggleSidebar();" style="background: #ddd; font-weight: bold;"/>
-        
-        <input type="button" value="新規メモ" onclick="createNewNote();"/>
-        <input type="button" value="書式をクリア" onclick="clearFormatting();"/>
-        <input type="button" value="本文を消去" onclick="clearTextarea();"/>
-        <input type="button" value="全体をHTML出力" onclick="exportHTML();"/>
-        <input type="button" value="本文のみHTML出力" onclick="exportTextareaHTML();"/>
-        <input type="button" value="本文を画像ダウンロード" onclick="exportTextareaImage();"/>
-        <input type="button" value="PDF出力" onclick="exportPDF();"/>
-        <input type="button" value="メモ削除" onclick="deleteCurrentNote();"/>
+    <!-- 上部ツールバー -->
+    <div class="toolbar">
+        <div class="toolbar-group">
+            <button type="button" class="btn" onclick="toggleSidebar()" title="Ctrl+B">一覧</button>
+            <button type="button" class="btn btn-primary" onclick="createNewNote('text')" title="Ctrl+N">新規</button>
+            <button type="button" class="btn" onclick="manualSave()" title="Ctrl+S">保存</button>
+            <button type="button" class="btn" onclick="openFindBar(false)" title="Ctrl+F">検索</button>
+        </div>
+
+        <div class="toolbar-group">
+            <div class="menu-wrap" data-menu="edit">
+                <button type="button" class="btn" onclick="toggleMenu(this)">編集 ▾</button>
+                <div class="menu-panel">
+                    <button type="button" class="menu-item" onclick="openFindBar(true); closeMenus();">置換 <span class="hint">Ctrl+H</span></button>
+                    <button type="button" class="menu-item" onclick="insertDateTime(); closeMenus();">日時を挿入 <span class="hint">F5</span></button>
+                    <div class="menu-sep"></div>
+                    <button type="button" class="menu-item" onclick="duplicateLine(); closeMenus();">選択行を複製 <span class="hint">Ctrl+D</span></button>
+                    <button type="button" class="menu-item" onclick="deleteLine(); closeMenus();">選択行を削除 <span class="hint">Ctrl+Shift+K</span></button>
+                    <button type="button" class="menu-item" onclick="moveLine(-1); closeMenus();">行を上へ移動 <span class="hint">Alt+↑</span></button>
+                    <button type="button" class="menu-item" onclick="moveLine(1); closeMenus();">行を下へ移動 <span class="hint">Alt+↓</span></button>
+                    <div class="menu-sep"></div>
+                    <button type="button" class="menu-item" onclick="clearFormatting(); closeMenus();">書式をクリア（リッチ）</button>
+                    <button type="button" class="menu-item danger" onclick="clearBody(); closeMenus();">本文を消去</button>
+                </div>
+            </div>
+
+            <div class="menu-wrap" data-menu="view">
+                <button type="button" class="btn" onclick="toggleMenu(this)">表示 ▾</button>
+                <div class="menu-panel">
+                    <button type="button" class="menu-item" onclick="toggleLineNumbers()">行番号表示 <span class="hint" id="hintLineNum">ON</span></button>
+                    <button type="button" class="menu-item" onclick="toggleWrap()">右端で折り返し <span class="hint" id="hintWrap">ON</span></button>
+                    <button type="button" class="menu-item" onclick="toggleFont()">等幅フォント <span class="hint" id="hintFont">ON</span></button>
+                    <div class="menu-sep"></div>
+                    <button type="button" class="menu-item" onclick="adjustFontSize(-1)">文字サイズ縮小 <span class="hint">-</span></button>
+                    <button type="button" class="menu-item" onclick="adjustFontSize(1)">文字サイズ拡大 <span class="hint">+</span></button>
+                </div>
+            </div>
+
+            <div class="menu-wrap" data-menu="export">
+                <button type="button" class="btn" onclick="toggleMenu(this)">出力 ▾</button>
+                <div class="menu-panel">
+                    <button type="button" class="menu-item" onclick="exportHTML(); closeMenus();">全体をHTML出力</button>
+                    <button type="button" class="menu-item" onclick="exportTextareaHTML(); closeMenus();">本文のみHTML出力</button>
+                    <button type="button" class="menu-item" onclick="exportTextareaImage(); closeMenus();">本文を画像ダウンロード</button>
+                    <button type="button" class="menu-item" onclick="exportPDF(); closeMenus();">PDF出力(バグあり)</button>
+                </div>
+            </div>
+
+            <div class="menu-wrap" data-menu="io">
+                <button type="button" class="btn" onclick="toggleMenu(this)">入出力 ▾</button>
+                <div class="menu-panel">
+                    <button type="button" class="menu-item" onclick="triggerImportText(); closeMenus();">.txt / .md 読み込み</button>
+                    <button type="button" class="menu-item" onclick="exportCurrentAsText('txt'); closeMenus();">.txt 書き出し</button>
+                    <button type="button" class="menu-item" onclick="exportCurrentAsText('md'); closeMenus();">.md 書き出し</button>
+                    <div class="menu-sep"></div>
+                    <button type="button" class="menu-item" onclick="exportAllJSON(); closeMenus();">全メモ JSON バックアップ</button>
+                    <button type="button" class="menu-item" onclick="triggerImportJSON(); closeMenus();">JSON 復元（マージ/上書き）</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="toolbar-spacer"></div>
+
+        <div class="toolbar-group">
+            <button type="button" class="btn" onclick="duplicateCurrentNote()" title="現在のメモを複製">複製</button>
+            <button type="button" class="btn btn-danger" onclick="deleteCurrentNote()">削除</button>
+        </div>
     </div>
 
+    <!-- 検索・置換バー -->
+    <div class="find-bar" id="findBar">
+        <input type="text" class="find-input" id="findQuery" placeholder="検索語..." oninput="runSearch(false)">
+        <button type="button" class="find-opt" id="optCase" onclick="toggleFindOpt('case')" title="大文字/小文字を区別">Aa</button>
+        <button type="button" class="find-opt" id="optWord" onclick="toggleFindOpt('word')" title="単語単位">\b</button>
+        <button type="button" class="find-opt" id="optRegex" onclick="toggleFindOpt('regex')" title="正規表現">.*</button>
+        <button type="button" class="btn" onclick="navigateMatch(-1)" title="前へ (Shift+Enter)">前へ</button>
+        <button type="button" class="btn" onclick="navigateMatch(1)" title="次へ (Enter)">次へ</button>
+        <span class="find-status" id="findStatus">0 件</span>
+
+        <span id="replaceGroup" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <input type="text" class="find-input" id="replaceQuery" placeholder="置換後...">
+            <button type="button" class="btn" onclick="replaceCurrent()">置換</button>
+            <button type="button" class="btn" onclick="replaceAll()">すべて置換</button>
+        </span>
+
+        <button type="button" class="btn" onclick="closeFindBar()" title="Esc">×</button>
+    </div>
+
+    <!-- メイン -->
     <div class="main-container">
-        <div class="sidebar" id="sidebar">
-            <div class="sidebar-title">メモ一覧</div>
-            <div id="noteList"></div>
-        </div>
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <input type="text" class="sidebar-search" id="sidebarSearch" placeholder="メモを検索..." oninput="updateSidebarList()">
+                <div class="sidebar-meta-row">
+                    <span class="sidebar-title">メモ一覧 (<span id="noteCount">0</span>)</span>
+                    <select class="sidebar-sort" id="sidebarSort" onchange="changeSort(this.value)">
+                        <option value="updated">更新順</option>
+                        <option value="title">タイトル順</option>
+                    </select>
+                </div>
+            </div>
+            <div class="note-list" id="noteList"></div>
+        </aside>
 
-        <div class="editor-container">
-            <label style="font-size: 12px; color: #666;">保存ファイル名（メモのタイトル）：</label>
-            <input type="text" id="pagetitle" value="MyNote" oninput="updateTitle(this.value)">
-            <hr>
-            <div id="textarea" contentEditable="true"></div>
-        </div>
+        <main class="editor-container">
+            <div class="title-row">
+                <input type="text" id="pagetitle" value="MyNote" placeholder="メモのタイトル" oninput="updateTitle(this.value)">
+                <button type="button" class="mode-switch-btn" id="modeSwitchBtn" onclick="toggleNoteMode()" title="TEXT / RICH モード切替">MODE: TEXT</button>
+            </div>
+
+            <!-- TEXTモード -->
+            <div class="text-editor-wrap font-mono" id="textEditorWrap">
+                <div class="line-gutter" id="lineGutter" aria-hidden="true"></div>
+                <textarea id="textEditor" spellcheck="false" wrap="soft"></textarea>
+            </div>
+
+            <!-- RICHモード（既存互換） -->
+            <div class="rich-editor-wrap" id="richEditorWrap">
+                <div id="textarea" contentEditable="true"></div>
+            </div>
+        </main>
     </div>
 
-    <script type="text/javascript">
+    <!-- ステータスバー -->
+    <footer class="statusbar" id="statusbar">
+        <span id="stCursor">行 1, 桁 1</span>
+        <span id="stLines">1 行</span>
+        <span id="stChars">0 文字 (改行除 0)</span>
+        <span id="stSel">選択 0</span>
+        <span class="status-spacer"></span>
+        <span id="stMode">TEXT</span>
+        <span id="stSave">保存済み</span>
+    </footer>
+
+    <!-- 隠しファイル入力 -->
+    <input type="file" id="importTextInput" accept=".txt,.md,text/plain,text/markdown" style="display:none" onchange="handleImportText(event)">
+    <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none" onchange="handleImportJSON(event)">
+
+    <!-- トースト通知 -->
+    <div class="toast" id="toast"></div>
+
+    <script>
         const sidebar = document.getElementById('sidebar');
-        const editor = document.getElementById('textarea');
-        const titleInput = document.getElementById('pagetitle');
         const noteListContainer = document.getElementById('noteList');
+        const noteCountEl = document.getElementById('noteCount');
+        const sidebarSearch = document.getElementById('sidebarSearch');
+        const sidebarSort = document.getElementById('sidebarSort');
 
-        let notes = [];         
-        let currentNoteId = ""; 
+        const titleInput = document.getElementById('pagetitle');
+        const modeSwitchBtn = document.getElementById('modeSwitchBtn');
 
-        // ページ読み込み時の処理
-        window.addEventListener('load', function(){
+        const textEditorWrap = document.getElementById('textEditorWrap');
+        const textEditor = document.getElementById('textEditor');
+        const lineGutter = document.getElementById('lineGutter');
+
+        const richEditorWrap = document.getElementById('richEditorWrap');
+        const editor = document.getElementById('textarea');
+
+        const findBar = document.getElementById('findBar');
+        const findQueryInput = document.getElementById('findQuery');
+        const replaceGroup = document.getElementById('replaceGroup');
+        const replaceQueryInput = document.getElementById('replaceQuery');
+        const findStatusEl = document.getElementById('findStatus');
+
+        const stCursor = document.getElementById('stCursor');
+        const stLines = document.getElementById('stLines');
+        const stChars = document.getElementById('stChars');
+        const stSel = document.getElementById('stSel');
+        const stMode = document.getElementById('stMode');
+        const stSave = document.getElementById('stSave');
+        const toastEl = document.getElementById('toast');
+
+        const PREFS_KEY = 'browser_notes_prefs';
+
+        let notes = [];
+        let currentNoteId = '';
+        let saveTimer = null;
+        let isDirty = false;
+        let toastTimer = null;
+
+        let prefs = {
+            lineNumbers: true,
+            wrap: true,
+            mono: true,
+            fontSize: 15,
+            sort: 'updated'
+        };
+
+        let findState = {
+            caseSensitive: false,
+            wholeWord: false,
+            regex: false,
+            matches: [],
+            index: -1
+        };
+
+        let mirrorEl = null;
+
+        // --- ユーティリティ ---
+        function escapeHTML(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function sanitizeFilename(name) {
+            return (name || 'note').replace(/[\\/:*?"<>|]+/g, '_').trim() || 'note';
+        }
+
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+        }
+
+        function detectRichContent(content) {
+            if (!content) return false;
+            return /<\s*(img|div|p|br|span|b|strong|i|em|u|s|font|table|ul|ol|li|h[1-6]|a|blockquote|pre|code)\b/i.test(content);
+        }
+
+        function normalizeNote(note) {
+            const mode = note.mode === 'text' || note.mode === 'rich'
+                ? note.mode
+                : (detectRichContent(note.content) ? 'rich' : 'rich');
+            return {
+                id: String(note.id || Date.now()),
+                title: typeof note.title === 'string' ? note.title : '無題のメモ',
+                content: typeof note.content === 'string' ? note.content : '',
+                mode: mode,
+                pinned: Boolean(note.pinned),
+                updatedAt: typeof note.updatedAt === 'number' ? note.updatedAt : Number(note.id) || Date.now()
+            };
+        }
+
+        function getCurrentNote() {
+            return notes.find(n => n.id === currentNoteId) || null;
+        }
+
+        function isTextMode() {
+            const n = getCurrentNote();
+            return !n || n.mode === 'text';
+        }
+
+        function htmlToPlainText(html) {
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html;
+            tmp.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+            tmp.querySelectorAll('p, div, li, h1, h2, h3, h4, h5, h6').forEach(el => {
+                if (el.nextSibling) el.after('\n');
+            });
+            return (tmp.textContent || '').replace(/\r\n/g, '\n');
+        }
+
+        function plainTextToHtml(text) {
+            return escapeHTML(text).replace(/\r\n/g, '\n').replace(/\n/g, '<br>');
+        }
+
+        // --- 初期化 ---
+        window.addEventListener('load', () => {
+            loadPrefs();
+
             const savedNotes = localStorage.getItem('multi_notes');
             const savedCurrentId = localStorage.getItem('current_note_id');
-            
             const sidebarStatus = localStorage.getItem('sidebar_status');
+
             if (sidebarStatus === 'closed') {
                 sidebar.classList.add('closed');
             }
 
             if (savedNotes) {
-                notes = JSON.parse(savedNotes);
+                try {
+                    const parsed = JSON.parse(savedNotes);
+                    if (Array.isArray(parsed)) {
+                        notes = parsed.map(n => {
+                            // 既存メモで mode 未指定のものは互換性のため 'rich' 判定
+                            if (n.mode !== 'text' && n.mode !== 'rich') {
+                                n.mode = 'rich';
+                            }
+                            return normalizeNote(n);
+                        });
+                    }
+                } catch (e) {
+                    console.error('Failed to parse multi_notes:', e);
+                }
             }
 
             if (notes.length === 0) {
                 const defaultId = Date.now().toString();
                 notes.push({
                     id: defaultId,
-                    title: "MyNote",
-                    content: "ここに内容を入力してください。"
+                    title: 'MyNote',
+                    content: 'ここに内容を入力してください。',
+                    mode: 'text',
+                    pinned: false,
+                    updatedAt: Date.now()
                 });
                 currentNoteId = defaultId;
             } else {
-                currentNoteId = savedCurrentId && notes.some(n => n.id === savedCurrentId) ? savedCurrentId : notes[0].id;
+                currentNoteId = savedCurrentId && notes.some(n => n.id === savedCurrentId)
+                    ? savedCurrentId
+                    : notes[0].id;
             }
 
+            sidebarSort.value = prefs.sort;
+            applyPrefs();
             updateSidebarList();
             loadNote(currentNoteId);
             setupImageResizer();
+            setupEditorEvents();
         });
 
-        window.addEventListener('beforeunload', saveCurrentData);
+        window.addEventListener('beforeunload', () => {
+            if (isDirty) saveCurrentData('saved');
+        });
 
+        function loadPrefs() {
+            try {
+                const raw = localStorage.getItem(PREFS_KEY);
+                if (raw) {
+                    prefs = Object.assign(prefs, JSON.parse(raw));
+                }
+            } catch (e) {}
+        }
+
+        function savePrefs() {
+            localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+        }
+
+        function applyPrefs() {
+            document.documentElement.style.setProperty('--editor-font-size', prefs.fontSize + 'px');
+            lineGutter.classList.toggle('hidden', !prefs.lineNumbers);
+            textEditor.classList.toggle('no-wrap', !prefs.wrap);
+            textEditor.setAttribute('wrap', prefs.wrap ? 'soft' : 'off');
+            editor.classList.toggle('no-wrap', !prefs.wrap);
+            textEditorWrap.classList.toggle('font-mono', prefs.mono);
+            textEditorWrap.classList.toggle('font-sans', !prefs.mono);
+
+            document.getElementById('hintLineNum').textContent = prefs.lineNumbers ? 'ON' : 'OFF';
+            document.getElementById('hintWrap').textContent = prefs.wrap ? 'ON' : 'OFF';
+            document.getElementById('hintFont').textContent = prefs.mono ? 'ON' : 'OFF';
+
+            updateLineNumbers();
+        }
+
+        // --- メニュー ---
+        function toggleMenu(btn) {
+            const wrap = btn.closest('.menu-wrap');
+            const wasOpen = wrap.classList.contains('open');
+            closeMenus();
+            if (!wasOpen) wrap.classList.add('open');
+        }
+
+        function closeMenus() {
+            document.querySelectorAll('.menu-wrap.open').forEach(el => el.classList.remove('open'));
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.menu-wrap')) closeMenus();
+        });
+
+        // --- サイドバー ---
         function toggleSidebar() {
             sidebar.classList.toggle('closed');
-            if (sidebar.classList.contains('closed')) {
-                localStorage.setItem('sidebar_status', 'closed');
-            } else {
-                localStorage.setItem('sidebar_status', 'opened');
-            }
+            localStorage.setItem('sidebar_status', sidebar.classList.contains('closed') ? 'closed' : 'opened');
+            setTimeout(updateLineNumbers, 180);
         }
 
-        function saveCurrentData() {
-            deselectAllImages();
-            const currentNote = notes.find(n => n.id === currentNoteId);
-            if (currentNote) {
-                currentNote.title = titleInput.value;
-                currentNote.content = editor.innerHTML;
-            }
-            localStorage.setItem('multi_notes', JSON.stringify(notes));
-            localStorage.setItem('current_note_id', currentNoteId);
-        }
-
-        function loadNote(id) {
-            const note = notes.find(n => n.id === id);
-            if (note) {
-                currentNoteId = id;
-                titleInput.value = note.title;
-                editor.innerHTML = note.content;
-                
-                const items = noteListContainer.querySelectorAll('.note-item');
-                items.forEach(item => {
-                    if (item.getAttribute('data-id') === id) {
-                        item.classList.add('active');
-                    } else {
-                        item.classList.remove('active');
-                    }
-                });
-                wrapUnwrappedImages();
-            }
+        function changeSort(val) {
+            prefs.sort = val;
+            savePrefs();
+            updateSidebarList();
         }
 
         function updateSidebarList() {
-            noteListContainer.innerHTML = "";
-            notes.forEach(note => {
+            const q = (sidebarSearch.value || '').trim().toLowerCase();
+            let list = notes.filter(n => {
+                if (!q) return true;
+                return (n.title || '').toLowerCase().includes(q) ||
+                       (n.content || '').toLowerCase().includes(q);
+            });
+
+            list.sort((a, b) => {
+                if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+                if (prefs.sort === 'title') {
+                    return (a.title || '').localeCompare(b.title || '', 'ja');
+                }
+                return (b.updatedAt || 0) - (a.updatedAt || 0);
+            });
+
+            noteCountEl.textContent = String(list.length);
+            noteListContainer.innerHTML = '';
+
+            list.forEach(note => {
                 const div = document.createElement('div');
-                div.className = 'note-item';
+                div.className = 'note-item' + (note.id === currentNoteId ? ' active' : '');
                 div.setAttribute('data-id', note.id);
-                div.textContent = note.title || "(無題のメモ)";
-                
-                div.addEventListener('click', function() {
-                    changeNote(note.id);
+
+                const top = document.createElement('div');
+                top.className = 'note-item-top';
+
+                const titleSpan = document.createElement('span');
+                titleSpan.className = 'note-item-title';
+                titleSpan.textContent = (note.pinned ? '★ ' : '') + (note.title || '(無題のメモ)');
+
+                const badge = document.createElement('span');
+                badge.className = 'note-badge';
+                badge.textContent = note.mode === 'rich' ? 'RICH' : 'TEXT';
+
+                top.appendChild(titleSpan);
+                top.appendChild(badge);
+
+                const bottom = document.createElement('div');
+                bottom.className = 'note-item-bottom';
+
+                const dateSpan = document.createElement('span');
+                dateSpan.textContent = formatShortDate(note.updatedAt);
+
+                const actions = document.createElement('span');
+                actions.className = 'note-item-actions';
+
+                const pinBtn = document.createElement('button');
+                pinBtn.type = 'button';
+                pinBtn.className = 'icon-btn' + (note.pinned ? ' pinned' : '');
+                pinBtn.title = note.pinned ? 'ピン解除' : 'ピン留め';
+                pinBtn.textContent = note.pinned ? '★' : '☆';
+                pinBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    note.pinned = !note.pinned;
+                    persistNotes();
+                    updateSidebarList();
                 });
 
-                if (note.id === currentNoteId) {
-                    div.classList.add('active');
-                }
-                
+                actions.appendChild(pinBtn);
+                bottom.appendChild(dateSpan);
+                bottom.appendChild(actions);
+
+                div.appendChild(top);
+                div.appendChild(bottom);
+
+                div.addEventListener('click', () => changeNote(note.id));
                 noteListContainer.appendChild(div);
             });
         }
 
-        function updateTitle(newTitle) {
-            const currentNote = notes.find(n => n.id === currentNoteId);
+        function formatShortDate(ts) {
+            if (!ts) return '';
+            const d = new Date(ts);
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            const h = String(d.getHours()).padStart(2, '0');
+            const min = String(d.getMinutes()).padStart(2, '0');
+            return `${m}/${day} ${h}:${min}`;
+        }
+
+        // --- 保存 / 読み込み ---
+        function persistNotes() {
+            localStorage.setItem('multi_notes', JSON.stringify(notes));
+            localStorage.setItem('current_note_id', currentNoteId);
+        }
+
+        function markDirty() {
+            isDirty = true;
+            stSave.textContent = '未保存';
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(() => {
+                saveCurrentData('auto');
+            }, 600);
+        }
+
+        function saveCurrentData(statusLabel) {
+            deselectAllImages();
+            const currentNote = getCurrentNote();
             if (currentNote) {
-                currentNote.title = newTitle;
-                const item = noteListContainer.querySelector(`.note-item[data-id="${currentNoteId}"]`);
-                if (item) item.textContent = newTitle || "(無題のメモ)";
+                currentNote.title = titleInput.value;
+                currentNote.content = currentNote.mode === 'text' ? textEditor.value : editor.innerHTML;
+                if (isDirty) currentNote.updatedAt = Date.now();
             }
+            persistNotes();
+            isDirty = false;
+            stSave.textContent = statusLabel === 'auto' ? '自動保存済' : '保存済み';
+            updateSidebarList();
+        }
+
+        function manualSave() {
+            clearTimeout(saveTimer);
+            isDirty = true;
+            saveCurrentData('saved');
+            showToast('保存しました');
+        }
+
+        function loadNote(id) {
+            const note = notes.find(n => n.id === id);
+            if (!note) return;
+
+            currentNoteId = id;
+            titleInput.value = note.title;
+
+            if (note.mode === 'text') {
+                textEditorWrap.style.display = 'flex';
+                richEditorWrap.style.display = 'none';
+                textEditor.value = note.content;
+                modeSwitchBtn.textContent = 'MODE: TEXT';
+                stMode.textContent = 'TEXT';
+                updateLineNumbers();
+            } else {
+                textEditorWrap.style.display = 'none';
+                richEditorWrap.style.display = 'block';
+                editor.innerHTML = note.content;
+                wrapUnwrappedImages();
+                modeSwitchBtn.textContent = 'MODE: RICH';
+                stMode.textContent = 'RICH';
+            }
+
+            isDirty = false;
+            stSave.textContent = '保存済み';
+            updateSidebarList();
+            updateStatusBar();
+            if (findBar.classList.contains('open')) runSearch(false);
+        }
+
+        function updateTitle(newTitle) {
+            const note = getCurrentNote();
+            if (!note) return;
+            note.title = newTitle;
+            note.updatedAt = Date.now();
+            markDirty();
+            const item = noteListContainer.querySelector(`.note-item[data-id="${currentNoteId}"] .note-item-title`);
+            if (item) item.textContent = (note.pinned ? '★ ' : '') + (newTitle || '(無題のメモ)');
         }
 
         function changeNote(id) {
-            if (id === currentNoteId) return; 
-            saveCurrentData(); 
+            if (id === currentNoteId) return;
+            saveCurrentData('saved');
             loadNote(id);
         }
 
-        function createNewNote() {
-            saveCurrentData(); 
-            
+        function createNewNote(mode = 'text') {
+            saveCurrentData('saved');
             const newId = Date.now().toString();
             const newNote = {
                 id: newId,
-                title: "新規メモ",
-                content: ""
+                title: '新規メモ',
+                content: '',
+                mode: mode,
+                pinned: false,
+                updatedAt: Date.now()
             };
-            notes.push(newNote);
-            
-            updateSidebarList();
+            notes.unshift(newNote);
             loadNote(newId);
+            persistNotes();
+            titleInput.focus();
+            titleInput.select();
+            showToast('新規メモを作成しました');
+        }
+
+        function duplicateCurrentNote() {
+            const cur = getCurrentNote();
+            if (!cur) return;
+            saveCurrentData('saved');
+            const newId = Date.now().toString();
+            const copy = {
+                id: newId,
+                title: (cur.title || '無題のメモ') + ' (コピー)',
+                content: cur.content,
+                mode: cur.mode,
+                pinned: false,
+                updatedAt: Date.now()
+            };
+            notes.unshift(copy);
+            loadNote(newId);
+            persistNotes();
+            showToast('メモを複製しました');
         }
 
         function deleteCurrentNote() {
             if (notes.length <= 1) {
-                alert("これ以上メモを削除できません（最低1つのメモが必要です）。");
+                alert('これ以上メモを削除できません（最低1つのメモが必要です）。');
                 return;
             }
-
             if (confirm(`「${titleInput.value}」を削除しますか？`)) {
                 notes = notes.filter(n => n.id !== currentNoteId);
                 currentNoteId = notes[0].id;
-                
-                updateSidebarList();
+                persistNotes();
                 loadNote(currentNoteId);
-                saveCurrentData();
+                showToast('メモを削除しました');
             }
         }
 
-        function exportHTML(){
-            saveCurrentData();
-            const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-            const blob = new Blob([htmlContent], { "type" : "text/html" });
-            saveFile(URL.createObjectURL(blob), titleInput.value + "_app.html");
+        // --- モード切替（誤操作防止・退避機能付き） ---
+        function toggleNoteMode() {
+            const cur = getCurrentNote();
+            if (!cur) return;
+            saveCurrentData('saved');
+
+            if (cur.mode === 'text') {
+                cur.mode = 'rich';
+                cur.content = plainTextToHtml(cur.content);
+                cur.updatedAt = Date.now();
+                persistNotes();
+                loadNote(cur.id);
+                showToast('RICHモードに切り替えました');
+            } else {
+                const hasImg = /<\s*img\b/i.test(cur.content);
+                const hasHtml = detectRichContent(cur.content);
+                if (hasImg || hasHtml) {
+                    const msg = hasImg
+                        ? 'このメモには画像や装飾が含まれています。\nTEXTモードへ変換すると画像や装飾は失われます。\n変換前に現在のリッチ版をバックアップとして別メモに退避しますか？\n\n[OK] 退避してTEXTへ変換 / [キャンセル] 切替を中止'
+                        : 'このメモにはHTML装飾が含まれています。\n変換前に現在のリッチ版を別メモに退避してTEXTモードへ切り替えますか？';
+                    if (!confirm(msg)) return;
+                    const backupId = (Date.now() + 1).toString();
+                    notes.unshift({
+                        id: backupId,
+                        title: (cur.title || '無題のメモ') + ' (RICH退避)',
+                        content: cur.content,
+                        mode: 'rich',
+                        pinned: false,
+                        updatedAt: Date.now()
+                    });
+                }
+                cur.mode = 'text';
+                cur.content = htmlToPlainText(cur.content);
+                cur.updatedAt = Date.now();
+                persistNotes();
+                loadNote(cur.id);
+                showToast('TEXTモードに切り替えました');
+            }
         }
 
-        function buildTextareaHTML(){
-            const noteContent = editor.innerHTML;
-            const safeTitle = titleInput.value
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#39;");
+        // --- 表示設定 ---
+        function toggleLineNumbers() {
+            prefs.lineNumbers = !prefs.lineNumbers;
+            savePrefs();
+            applyPrefs();
+        }
 
-            // 「本文のみHTML出力」と画像化の両方で、まったく同じHTMLを使用します。
+        function toggleWrap() {
+            prefs.wrap = !prefs.wrap;
+            savePrefs();
+            applyPrefs();
+        }
+
+        function toggleFont() {
+            prefs.mono = !prefs.mono;
+            savePrefs();
+            applyPrefs();
+        }
+
+        function adjustFontSize(delta) {
+            prefs.fontSize = Math.min(28, Math.max(11, prefs.fontSize + delta));
+            savePrefs();
+            applyPrefs();
+            showToast(`文字サイズ: ${prefs.fontSize}px`);
+        }
+
+        // --- 行番号（折り返しズレ対策＋スクロール同期） ---
+        function ensureMirror() {
+            if (!mirrorEl) {
+                mirrorEl = document.createElement('div');
+                mirrorEl.className = 'gutter-mirror';
+                document.body.appendChild(mirrorEl);
+            }
+            return mirrorEl;
+        }
+
+        function updateLineNumbers() {
+            if (!prefs.lineNumbers || !isTextMode()) return;
+            const value = textEditor.value || '';
+            const lines = value.split('\n');
+            const frag = document.createDocumentFragment();
+
+            if (!prefs.wrap) {
+                for (let i = 1; i <= lines.length; i++) {
+                    const span = document.createElement('span');
+                    span.className = 'gutter-row';
+                    span.textContent = String(i);
+                    frag.appendChild(span);
+                }
+            } else {
+                const cs = window.getComputedStyle(textEditor);
+                const padL = parseFloat(cs.paddingLeft) || 0;
+                const padR = parseFloat(cs.paddingRight) || 0;
+                const innerW = Math.max(50, textEditor.clientWidth - padL - padR);
+                const mirror = ensureMirror();
+                mirror.style.width = innerW + 'px';
+                mirror.style.fontFamily = cs.fontFamily;
+                mirror.style.fontSize = cs.fontSize;
+                mirror.style.lineHeight = cs.lineHeight;
+                mirror.style.tabSize = cs.tabSize;
+
+                for (let i = 0; i < lines.length; i++) {
+                    mirror.textContent = lines[i] === '' ? ' ' : lines[i];
+                    const h = mirror.offsetHeight;
+                    const span = document.createElement('span');
+                    span.className = 'gutter-row';
+                    span.style.height = h + 'px';
+                    span.textContent = String(i + 1);
+                    frag.appendChild(span);
+                }
+            }
+
+            lineGutter.innerHTML = '';
+            lineGutter.appendChild(frag);
+            lineGutter.scrollTop = textEditor.scrollTop;
+        }
+
+        // --- ステータスバー ---
+        function updateStatusBar() {
+            if (isTextMode()) {
+                const val = textEditor.value || '';
+                const start = textEditor.selectionStart || 0;
+                const end = textEditor.selectionEnd || 0;
+                const before = val.slice(0, start);
+                const lineNum = before.split('\n').length;
+                const lastNl = before.lastIndexOf('\n');
+                const colNum = start - lastNl;
+                const totalLines = val.split('\n').length;
+                const charsNoNl = val.replace(/\n/g, '').length;
+                const selLen = Math.max(0, end - start);
+
+                stCursor.textContent = `行 ${lineNum}, 桁 ${colNum}`;
+                stLines.textContent = `${totalLines} 行`;
+                stChars.textContent = `${val.length} 文字 (改行除 ${charsNoNl})`;
+                stSel.textContent = `選択 ${selLen}`;
+            } else {
+                const plain = getEditorPlainText();
+                const totalLines = plain === '' ? 1 : plain.split('\n').length;
+                const charsNoNl = plain.replace(/\n/g, '').length;
+                const sel = window.getSelection();
+                const selLen = sel ? sel.toString().length : 0;
+
+                stCursor.textContent = 'RICH';
+                stLines.textContent = `${totalLines} 行`;
+                stChars.textContent = `${plain.length} 文字 (改行除 ${charsNoNl})`;
+                stSel.textContent = `選択 ${selLen}`;
+            }
+        }
+
+        // --- Sakura風 編集操作（TEXTモード） ---
+        function getSelectedLineRange() {
+            const val = textEditor.value;
+            const start = textEditor.selectionStart;
+            const end = textEditor.selectionEnd;
+            const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+            let lineEnd = val.indexOf('\n', end);
+            if (lineEnd === -1) lineEnd = val.length;
+            if (end > start && val[end - 1] === '\n') {
+                lineEnd = end - 1;
+            }
+            return { lineStart, lineEnd };
+        }
+
+        function handleTab(shift) {
+            if (!isTextMode()) return;
+            const val = textEditor.value;
+            const start = textEditor.selectionStart;
+            const end = textEditor.selectionEnd;
+
+            if (start === end && !shift) {
+                textEditor.setRangeText('    ', start, end, 'end');
+                onTextEdited();
+                return;
+            }
+
+            const { lineStart, lineEnd } = getSelectedLineRange();
+            const block = val.slice(lineStart, lineEnd);
+            const lines = block.split('\n');
+            let deltaStart = 0;
+            let deltaEnd = 0;
+
+            const updated = lines.map((line, idx) => {
+                if (!shift) {
+                    if (idx === 0) deltaStart = 4;
+                    deltaEnd += 4;
+                    return '    ' + line;
+                } else {
+                    const m = line.match(/^(\t| {1,4})/);
+                    if (m) {
+                        const rem = m[0].length;
+                        if (idx === 0) deltaStart = -rem;
+                        deltaEnd -= rem;
+                        return line.slice(rem);
+                    }
+                    return line;
+                }
+            }).join('\n');
+
+            textEditor.setRangeText(updated, lineStart, lineEnd, 'preserve');
+            textEditor.setSelectionRange(Math.max(lineStart, start + deltaStart), Math.max(lineStart, end + deltaEnd));
+            onTextEdited();
+        }
+
+        function duplicateLine() {
+            if (!isTextMode()) return;
+            const val = textEditor.value;
+            const { lineStart, lineEnd } = getSelectedLineRange();
+            const block = val.slice(lineStart, lineEnd);
+            textEditor.setRangeText('\n' + block, lineEnd, lineEnd, 'preserve');
+            onTextEdited();
+        }
+
+        function deleteLine() {
+            if (!isTextMode()) return;
+            const val = textEditor.value;
+            let { lineStart, lineEnd } = getSelectedLineRange();
+            if (lineEnd < val.length) {
+                lineEnd += 1;
+            } else if (lineStart > 0) {
+                lineStart -= 1;
+            }
+            textEditor.setRangeText('', lineStart, lineEnd, 'start');
+            onTextEdited();
+        }
+
+        function moveLine(dir) {
+            if (!isTextMode()) return;
+            const val = textEditor.value;
+            const start = textEditor.selectionStart;
+            const end = textEditor.selectionEnd;
+            const { lineStart, lineEnd } = getSelectedLineRange();
+            const block = val.slice(lineStart, lineEnd);
+
+            if (dir < 0) {
+                if (lineStart === 0) return;
+                const prevStart = val.lastIndexOf('\n', lineStart - 2) + 1;
+                const prevLine = val.slice(prevStart, lineStart - 1);
+                const replaced = block + '\n' + prevLine;
+                textEditor.setRangeText(replaced, prevStart, lineEnd, 'preserve');
+                const shift = -(prevLine.length + 1);
+                textEditor.setSelectionRange(start + shift, end + shift);
+            } else {
+                if (lineEnd >= val.length) return;
+                let nextEnd = val.indexOf('\n', lineEnd + 1);
+                if (nextEnd === -1) nextEnd = val.length;
+                const nextLine = val.slice(lineEnd + 1, nextEnd);
+                const replaced = nextLine + '\n' + block;
+                textEditor.setRangeText(replaced, lineStart, nextEnd, 'preserve');
+                const shift = nextLine.length + 1;
+                textEditor.setSelectionRange(start + shift, end + shift);
+            }
+            onTextEdited();
+        }
+
+        function insertDateTime() {
+            const d = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            const str = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            if (isTextMode()) {
+                const start = textEditor.selectionStart;
+                const end = textEditor.selectionEnd;
+                textEditor.setRangeText(str, start, end, 'end');
+                textEditor.focus();
+                onTextEdited();
+            } else {
+                insertTextIntoRichEditor(str);
+                markDirty();
+                updateStatusBar();
+            }
+        }
+
+        function insertTextIntoRichEditor(text) {
+            const sel = window.getSelection();
+            if (!sel || sel.rangeCount === 0) {
+                editor.appendChild(document.createTextNode(text));
+                return;
+            }
+            const range = sel.getRangeAt(0);
+            if (!editor.contains(range.commonAncestorContainer)) {
+                editor.appendChild(document.createTextNode(text));
+                return;
+            }
+            range.deleteContents();
+            const node = document.createTextNode(text);
+            range.insertNode(node);
+            range.setStartAfter(node);
+            range.collapse(true);
+            sel.removeAllRanges();
+            sel.addRange(range);
+        }
+
+        function onTextEdited() {
+            markDirty();
+            updateLineNumbers();
+            updateStatusBar();
+        }
+
+        // --- 検索・置換 ---
+        function openFindBar(showReplace) {
+            findBar.classList.add('open');
+            replaceGroup.style.display = showReplace ? 'flex' : 'none';
+            if (isTextMode()) {
+                const sel = textEditor.value.slice(textEditor.selectionStart, textEditor.selectionEnd);
+                if (sel && !sel.includes('\n')) findQueryInput.value = sel;
+            }
+            findQueryInput.focus();
+            findQueryInput.select();
+            runSearch(false);
+        }
+
+        function closeFindBar() {
+            findBar.classList.remove('open');
+            if (isTextMode()) textEditor.focus();
+            else editor.focus();
+        }
+
+        function toggleFindOpt(opt) {
+            if (opt === 'case') findState.caseSensitive = !findState.caseSensitive;
+            if (opt === 'word') findState.wholeWord = !findState.wholeWord;
+            if (opt === 'regex') findState.regex = !findState.regex;
+
+            document.getElementById('optCase').classList.toggle('active', findState.caseSensitive);
+            document.getElementById('optWord').classList.toggle('active', findState.wholeWord);
+            document.getElementById('optRegex').classList.toggle('active', findState.regex);
+            runSearch(false);
+        }
+
+        function buildSearchRegex(query) {
+            if (!query) return null;
+            let pattern = findState.regex ? query : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            if (findState.wholeWord) pattern = `\\b(?:${pattern})\\b`;
+            const flags = 'g' + (findState.caseSensitive ? '' : 'i');
+            try {
+                return new RegExp(pattern, flags);
+            } catch (e) {
+                findStatusEl.textContent = '正規表現エラー';
+                return null;
+            }
+        }
+
+        function runSearch(selectFirst) {
+            const query = findQueryInput.value;
+            findState.matches = [];
+            findState.index = -1;
+
+            const re = buildSearchRegex(query);
+            if (!re) {
+                if (!query) findStatusEl.textContent = '0 件';
+                return;
+            }
+
+            if (isTextMode()) {
+                const text = textEditor.value;
+                let m;
+                while ((m = re.exec(text)) !== null) {
+                    if (m[0].length === 0) {
+                        re.lastIndex++;
+                        continue;
+                    }
+                    findState.matches.push({ start: m.index, end: m.index + m[0].length });
+                }
+            } else {
+                const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+                let node;
+                while ((node = walker.nextNode())) {
+                    const text = node.nodeValue || '';
+                    re.lastIndex = 0;
+                    let m;
+                    while ((m = re.exec(text)) !== null) {
+                        if (m[0].length === 0) {
+                            re.lastIndex++;
+                            continue;
+                        }
+                        findState.matches.push({ node, start: m.index, end: m.index + m[0].length });
+                    }
+                }
+            }
+
+            if (findState.matches.length > 0) {
+                findState.index = 0;
+                if (selectFirst) highlightMatch(0);
+                findStatusEl.textContent = `1 / ${findState.matches.length}`;
+            } else {
+                findStatusEl.textContent = '0 件';
+            }
+        }
+
+        function navigateMatch(dir) {
+            if (findState.matches.length === 0) {
+                runSearch(true);
+                return;
+            }
+            findState.index = (findState.index + dir + findState.matches.length) % findState.matches.length;
+            highlightMatch(findState.index);
+            findStatusEl.textContent = `${findState.index + 1} / ${findState.matches.length}`;
+        }
+
+        function highlightMatch(idx) {
+            const m = findState.matches[idx];
+            if (!m) return;
+
+            if (isTextMode()) {
+                textEditor.focus();
+                textEditor.setSelectionRange(m.start, m.end);
+                // 簡易スクロール位置合わせ
+                const linesBefore = textEditor.value.slice(0, m.start).split('\n').length;
+                const cs = window.getComputedStyle(textEditor);
+                const lh = parseFloat(cs.lineHeight) || (prefs.fontSize * 1.6);
+                const targetTop = Math.max(0, (linesBefore - 3) * lh);
+                textEditor.scrollTop = targetTop;
+                lineGutter.scrollTop = targetTop;
+                updateStatusBar();
+            } else {
+                const range = document.createRange();
+                range.setStart(m.node, m.start);
+                range.setEnd(m.node, m.end);
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(range);
+                const el = m.node.parentElement;
+                if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
+            }
+        }
+
+        function replaceCurrent() {
+            const rep = replaceQueryInput.value;
+            if (findState.matches.length === 0) {
+                runSearch(true);
+                return;
+            }
+            const m = findState.matches[findState.index];
+            if (!m) return;
+
+            if (isTextMode()) {
+                textEditor.setRangeText(rep, m.start, m.end, 'end');
+                onTextEdited();
+                runSearch(true);
+            } else {
+                const range = document.createRange();
+                range.setStart(m.node, m.start);
+                range.setEnd(m.node, m.end);
+                range.deleteContents();
+                range.insertNode(document.createTextNode(rep));
+                markDirty();
+                runSearch(true);
+            }
+        }
+
+        function replaceAll() {
+            const query = findQueryInput.value;
+            const rep = replaceQueryInput.value;
+            const re = buildSearchRegex(query);
+            if (!re) return;
+
+            if (isTextMode()) {
+                let count = 0;
+                const next = textEditor.value.replace(re, (match) => {
+                    count++;
+                    return rep;
+                });
+                if (count > 0) {
+                    textEditor.value = next;
+                    onTextEdited();
+                    showToast(`${count} 件置換しました`);
+                } else {
+                    showToast('一致する箇所がありません');
+                }
+                runSearch(false);
+            } else {
+                const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+                const nodes = [];
+                let node;
+                while ((node = walker.nextNode())) nodes.push(node);
+                let count = 0;
+                nodes.forEach(n => {
+                    const orig = n.nodeValue || '';
+                    const updated = orig.replace(re, () => {
+                        count++;
+                        return rep;
+                    });
+                    if (updated !== orig) n.nodeValue = updated;
+                });
+                if (count > 0) {
+                    markDirty();
+                    showToast(`${count} 件置換しました`);
+                } else {
+                    showToast('一致する箇所がありません');
+                }
+                runSearch(false);
+            }
+        }
+
+        // --- エディタイベント・ショートカット ---
+        function setupEditorEvents() {
+            textEditor.addEventListener('input', onTextEdited);
+            textEditor.addEventListener('click', updateStatusBar);
+            textEditor.addEventListener('keyup', updateStatusBar);
+            textEditor.addEventListener('select', updateStatusBar);
+            textEditor.addEventListener('scroll', () => {
+                lineGutter.scrollTop = textEditor.scrollTop;
+            });
+
+            textEditor.addEventListener('keydown', (e) => {
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    handleTab(e.shiftKey);
+                } else if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'd') {
+                    e.preventDefault();
+                    duplicateLine();
+                } else if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'k') {
+                    e.preventDefault();
+                    deleteLine();
+                } else if (e.altKey && e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    moveLine(-1);
+                } else if (e.altKey && e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    moveLine(1);
+                }
+            });
+
+            editor.addEventListener('input', () => {
+                markDirty();
+                updateStatusBar();
+            });
+            editor.addEventListener('click', updateStatusBar);
+            editor.addEventListener('keyup', updateStatusBar);
+
+            // リッチモード: ペースト処理（execCommand廃止）
+            editor.addEventListener('paste', (e) => {
+                const items = e.clipboardData && e.clipboardData.items;
+                let hasImage = false;
+                if (items) {
+                    for (let i = 0; i < items.length; i++) {
+                        if (items[i].type.indexOf('image') !== -1) {
+                            hasImage = true;
+                            break;
+                        }
+                    }
+                }
+                if (!hasImage) {
+                    e.preventDefault();
+                    const text = e.clipboardData.getData('text/plain');
+                    insertTextIntoRichEditor(text);
+                    markDirty();
+                    updateStatusBar();
+                } else {
+                    setTimeout(() => {
+                        wrapUnwrappedImages();
+                        markDirty();
+                    }, 30);
+                }
+            });
+
+            findQueryInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    navigateMatch(e.shiftKey ? -1 : 1);
+                } else if (e.key === 'Escape') {
+                    closeFindBar();
+                }
+            });
+
+            replaceQueryInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    replaceCurrent();
+                } else if (e.key === 'Escape') {
+                    closeFindBar();
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                if (prefs.wrap && prefs.lineNumbers && isTextMode()) {
+                    updateLineNumbers();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                const ctrl = e.ctrlKey || e.metaKey;
+                if (ctrl && e.key.toLowerCase() === 's') {
+                    e.preventDefault();
+                    manualSave();
+                } else if (ctrl && e.key.toLowerCase() === 'n') {
+                    e.preventDefault();
+                    createNewNote('text');
+                } else if (ctrl && e.key.toLowerCase() === 'f') {
+                    e.preventDefault();
+                    openFindBar(false);
+                } else if (ctrl && e.key.toLowerCase() === 'h') {
+                    e.preventDefault();
+                    openFindBar(true);
+                } else if (ctrl && e.key.toLowerCase() === 'b') {
+                    e.preventDefault();
+                    toggleSidebar();
+                } else if (e.key === 'F5') {
+                    e.preventDefault();
+                    insertDateTime();
+                } else if (e.key === 'Escape' && findBar.classList.contains('open')) {
+                    closeFindBar();
+                }
+            });
+        }
+
+        // --- 既存出力機能 ---
+        function saveFile(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function exportHTML() {
+            saveCurrentData('saved');
+            const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            saveFile(blob, sanitizeFilename(titleInput.value) + '_app.html');
+            showToast('全体をHTML出力しました');
+        }
+
+        function buildTextareaHTML() {
+            const safeTitle = escapeHTML(titleInput.value);
+            const isText = isTextMode();
+            const bodyHTML = isText
+                ? `<pre style="white-space:pre-wrap;word-break:break-word;font-family:monospace;line-height:1.6;">${escapeHTML(textEditor.value)}</pre>`
+                : `<div>${editor.innerHTML}</div>`;
+
             return `<!DOCTYPE html>
-<html>
+<html lang="ja">
 <head>
     <meta charset="utf-8">
     <title>${safeTitle}</title>
     <style>
-        body { padding: 20px; line-height: 1.6; }
+        body { padding: 20px; line-height: 1.6; color: #111; background: #fff; font-family: system-ui, sans-serif; }
         .resizable-img-wrapper { display: inline-block; max-width: 100%; margin: 5px; }
         .resizable-img-wrapper img { display: block; width: 100%; height: auto; max-width: 100%; }
         .resize-handle { display: none !important; }
@@ -410,32 +1964,32 @@
 <body>
     <h1>${safeTitle}</h1>
     <hr>
-    <div>${noteContent}</div>
+    ${bodyHTML}
 </body>
 </html>`;
         }
 
-        function exportTextareaHTML(){
-            saveCurrentData();
-            deselectAllImages();
+        function exportTextareaHTML() {
+            saveCurrentData('saved');
             const htmlContent = buildTextareaHTML();
-            const blob = new Blob([htmlContent], { "type" : "text/html" });
-            saveFile(URL.createObjectURL(blob), titleInput.value + ".html");
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            saveFile(blob, sanitizeFilename(titleInput.value) + '.html');
+            showToast('本文のみHTML出力しました');
         }
 
-        // 「本文のみHTML出力」で作られるHTMLを実際にブラウザでレイアウトし、
-        // その表示結果をJPEGにします。本文を手作業で再配置する方式ではありません。
-        async function exportTextareaImage(){
-            saveCurrentData();
-            deselectAllImages();
-
+        async function exportTextareaImage() {
+            saveCurrentData('saved');
             const htmlContent = buildTextareaHTML();
+            const baseWidth = isTextMode()
+                ? (textEditor.clientWidth || 900)
+                : (editor.clientWidth || 900);
+
             const iframe = document.createElement('iframe');
             iframe.setAttribute('aria-hidden', 'true');
             iframe.style.position = 'fixed';
             iframe.style.left = '-100000px';
             iframe.style.top = '0';
-            iframe.style.width = Math.max(320, editor.clientWidth || 900) + 'px';
+            iframe.style.width = Math.max(320, baseWidth) + 'px';
             iframe.style.height = '100px';
             iframe.style.border = '0';
             iframe.style.visibility = 'hidden';
@@ -445,34 +1999,36 @@
                 iframe.srcdoc = htmlContent;
                 await new Promise((resolve, reject) => {
                     const timer = setTimeout(() => reject(new Error('HTMLの読み込みがタイムアウトしました。')), 15000);
-                    iframe.addEventListener('load', () => { clearTimeout(timer); resolve(); }, {once:true});
+                    iframe.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
                 });
 
                 const doc = iframe.contentDocument;
                 const win = iframe.contentWindow;
-                if (!doc || !doc.body) throw new Error('HTMLを画像化する領域を取得できませんでした。');
+                if (!doc || !doc.body) throw new Error('描画領域を取得できませんでした。');
 
                 const images = Array.from(doc.images);
                 await Promise.all(images.map(img => {
                     if (img.complete && img.naturalWidth > 0) return Promise.resolve();
                     return new Promise(resolve => {
-                        img.addEventListener('load', resolve, {once:true});
-                        img.addEventListener('error', resolve, {once:true});
+                        const t = setTimeout(resolve, 5000);
+                        img.addEventListener('load', () => { clearTimeout(t); resolve(); }, { once: true });
+                        img.addEventListener('error', () => { clearTimeout(t); resolve(); }, { once: true });
                     });
                 }));
 
-                // 画像の自然サイズがレイアウトへ反映されるまで再計算。
                 await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
                 const bodyRect = doc.body.getBoundingClientRect();
-                const width = Math.ceil(Math.max(doc.documentElement.scrollWidth, doc.body.scrollWidth, bodyRect.right));
-                const height = Math.ceil(Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight, bodyRect.bottom));
+                const width = Math.ceil(Math.max(doc.documentElement.scrollWidth, doc.body.scrollWidth, bodyRect.right, 320));
+                const height = Math.ceil(Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight, bodyRect.bottom, 100));
                 const scale = 2;
 
                 const canvas = document.createElement('canvas');
-                canvas.width = Math.max(1, width * scale);
-                canvas.height = Math.max(1, height * scale);
-                const ctx = canvas.getContext('2d', {alpha:false});
+                canvas.width = Math.min(16384, Math.max(1, width * scale));
+                canvas.height = Math.min(16384, Math.max(1, height * scale));
+                const ctx = canvas.getContext('2d', { alpha: false });
+                if (!ctx) throw new Error('Canvasの初期化に失敗しました。');
+
                 ctx.scale(scale, scale);
                 ctx.fillStyle = '#fff';
                 ctx.fillRect(0, 0, width, height);
@@ -482,13 +2038,11 @@
                 let node;
                 while ((node = walker.nextNode())) all.push(node);
 
-                const viewport = {x:0, y:0};
                 const rectOf = el => {
                     const r = el.getBoundingClientRect();
-                    return {left:r.left-viewport.x, top:r.top-viewport.y, width:r.width, height:r.height};
+                    return { left: r.left, top: r.top, width: r.width, height: r.height };
                 };
 
-                // 背景・罫線を先に描画。
                 for (const item of all) {
                     if (item.nodeType !== Node.ELEMENT_NODE) continue;
                     const el = item;
@@ -506,31 +2060,26 @@
                     drawBorder(ctx, r, cs, 'Left');
                 }
 
-                // HTMLのDOM順に、文字と画像を描画。
                 for (const item of all) {
-                    if (item.nodeType === Node.ELEMENT_NODE) {
-                        const el = item;
-                        if (el.tagName === 'IMG') {
-                            const r = rectOf(el);
-                            if (r.width <= 0 || r.height <= 0) continue;
-                            try {
-                                const source = await imageForCanvas(el);
-                                if (source) ctx.drawImage(source, r.left, r.top, r.width, r.height);
-                            } catch(e) {
-                                // 画像1枚の失敗で本文全体の出力を止めない。
-                            }
+                    if (item.nodeType === Node.ELEMENT_NODE && item.tagName === 'IMG') {
+                        const r = rectOf(item);
+                        if (r.width <= 0 || r.height <= 0) continue;
+                        try {
+                            const source = await imageForCanvas(item);
+                            if (source) ctx.drawImage(source, r.left, r.top, r.width, r.height);
+                        } catch (e) {
+                            // 画像1枚の失敗で全体を止めない
                         }
                     } else if (item.nodeType === Node.TEXT_NODE) {
-                        drawTextNode(ctx, win, item, rectOf);
+                        drawTextNode(ctx, win, item);
                     }
                 }
 
                 const jpegBlob = await new Promise((resolve, reject) => {
                     canvas.toBlob(b => b ? resolve(b) : reject(new Error('JPEGの生成に失敗しました。')), 'image/jpeg', 0.92);
                 });
-
-                // メタデータは付加せず、HTMLの表示結果をそのままJPEGとして保存
-                saveFile(URL.createObjectURL(jpegBlob), titleInput.value + '.jpg');
+                saveFile(jpegBlob, sanitizeFilename(titleInput.value) + '.jpg');
+                showToast('画像をダウンロードしました');
             } catch (err) {
                 console.error(err);
                 alert('画像の作成中にエラーが発生しました。\n' + (err && err.message ? err.message : err));
@@ -539,7 +2088,7 @@
             }
         }
 
-        function drawBorder(ctx, r, cs, side){
+        function drawBorder(ctx, r, cs, side) {
             const width = parseFloat(cs['border' + side + 'Width']) || 0;
             const style = cs['border' + side + 'Style'];
             if (!width || style === 'none') return;
@@ -550,7 +2099,7 @@
             if (side === 'Right') ctx.fillRect(r.left + r.width - width, r.top, width, r.height);
         }
 
-        function drawTextNode(ctx, win, node, rectOf){
+        function drawTextNode(ctx, win, node) {
             const text = node.nodeValue || '';
             if (!text.trim() && !/[\u3000]/.test(text)) return;
             const parent = node.parentElement;
@@ -558,23 +2107,22 @@
             const cs = win.getComputedStyle(parent);
             if (cs.display === 'none' || cs.visibility === 'hidden') return;
 
-            const font = [cs.fontStyle, cs.fontVariant, cs.fontWeight, cs.fontSize, cs.fontFamily].join(' ');
-            ctx.font = font;
+            ctx.font = [cs.fontStyle, cs.fontVariant, cs.fontWeight, cs.fontSize, cs.fontFamily].join(' ');
             ctx.fillStyle = cs.color || '#000';
             ctx.textBaseline = 'alphabetic';
             ctx.textAlign = 'left';
 
             const range = win.document.createRange();
             const lines = new Map();
-            for (let i=0; i<text.length; i++) {
+            for (let i = 0; i < text.length; i++) {
                 range.setStart(node, i);
-                range.setEnd(node, i+1);
+                range.setEnd(node, i + 1);
                 const rs = Array.from(range.getClientRects());
                 if (!rs.length) continue;
                 const r = rs[0];
                 const top = Math.round(r.top * 10) / 10;
                 if (!lines.has(top)) lines.set(top, []);
-                lines.get(top).push({char:text[i], left:r.left, width:r.width});
+                lines.get(top).push({ char: text[i], left: r.left });
             }
 
             const fs = parseFloat(cs.fontSize) || 16;
@@ -582,14 +2130,12 @@
             for (const [top, chars] of lines) {
                 if (!chars.length) continue;
                 const str = chars.map(x => x.char).join('');
-                let left = chars[0].left;
-                // Rangeの位置はiframeのviewport基準なので、そのまま画像座標へ移す。
                 const baseline = top + (lineHeight + fs) / 2;
-                ctx.fillText(str, left, baseline);
+                ctx.fillText(str, chars[0].left, baseline);
             }
         }
 
-        async function imageForCanvas(el){
+        async function imageForCanvas(el) {
             const src = el.currentSrc || el.src;
             if (!src) return null;
             const image = new Image();
@@ -601,85 +2147,140 @@
             });
         }
 
-        function getEditorPlainText(){
-            return (editor.innerText || editor.textContent || '').replace(/\r\n/g, '\n');
-        }
-
-        
         function exportPDF() {
-            saveCurrentData();
-            deselectAllImages();
-            
+            saveCurrentData('saved');
             const originalTitle = document.title;
-            document.title = titleInput.value;
-            
+            document.title = titleInput.value || 'Browser Notes';
             window.print();
-            
             document.title = originalTitle;
         }
 
-        function saveFile(url, filename) {
-            let link = document.createElement('a'); 
-            link.href = url;
-            link.download = filename;
-            link.click();
+        function getEditorPlainText() {
+            return (editor.innerText || editor.textContent || '').replace(/\r\n/g, '\n');
         }
 
-        // 本文（#textarea）のみをクリアする関数
-        function clearTextarea() {
-            if (confirm("本文の内容をすべて消去しますか？")) {
-                editor.innerHTML = "";
-                saveCurrentData();
-            }
+        // --- 入出力（.txt / .md / JSON） ---
+        function triggerImportText() {
+            document.getElementById('importTextInput').value = '';
+            document.getElementById('importTextInput').click();
         }
 
-        // 既存の装飾を解除してプレーンテキスト化する関数
-        function clearFormatting() {
-            const selection = window.getSelection();
-            if (selection.rangeCount > 0 && !selection.isCollapsed) {
-                const text = selection.toString();
-                document.execCommand('insertText', false, text);
-            } else {
-                if (editor.innerText.trim() !== "" && confirm("本文全体の書式（文字色やサイズ等）をクリアしますか？\n（※画像も消去されます）")) {
-                    editor.innerText = editor.innerText;
-                }
-            }
-            saveCurrentData();
+        function handleImportText(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                saveCurrentData('saved');
+                const newId = Date.now().toString();
+                const title = file.name.replace(/\.(txt|md)$/i, '') || 'インポートメモ';
+                notes.unshift({
+                    id: newId,
+                    title,
+                    content: String(reader.result || ''),
+                    mode: 'text',
+                    pinned: false,
+                    updatedAt: Date.now()
+                });
+                persistNotes();
+                loadNote(newId);
+                showToast(`${file.name} を読み込みました`);
+            };
+            reader.readAsText(file, 'utf-8');
         }
 
-        // 貼り付け（ペースト）時の処理
-        editor.addEventListener('paste', function (e) {
-            const items = e.clipboardData && e.clipboardData.items;
-            let hasImage = false;
-            if (items) {
-                for (let i = 0; i < items.length; i++) {
-                    if (items[i].type.indexOf('image') !== -1) {
-                        hasImage = true;
-                        break;
+        function exportCurrentAsText(ext) {
+            saveCurrentData('saved');
+            const content = isTextMode() ? textEditor.value : getEditorPlainText();
+            const mime = ext === 'md' ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8';
+            saveFile(new Blob([content], { type: mime }), sanitizeFilename(titleInput.value) + '.' + ext);
+            showToast(`.${ext} を書き出しました`);
+        }
+
+        function exportAllJSON() {
+            saveCurrentData('saved');
+            const payload = JSON.stringify({ version: 2, exportedAt: new Date().toISOString(), notes }, null, 2);
+            saveFile(new Blob([payload], { type: 'application/json;charset=utf-8' }), 'browser-notes-backup.json');
+            showToast('JSONバックアップを出力しました');
+        }
+
+        function triggerImportJSON() {
+            document.getElementById('importJsonInput').value = '';
+            document.getElementById('importJsonInput').click();
+        }
+
+        function handleImportJSON(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(String(reader.result || ''));
+                    const rawList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.notes) ? parsed.notes : null);
+                    if (!rawList) throw new Error('JSON形式が不正です。');
+
+                    const overwrite = confirm('既存のメモをすべて上書きしますか？\n\n[OK] 上書き復元 / [キャンセル] 既存メモへマージ');
+                    const imported = rawList.map(normalizeNote);
+
+                    if (overwrite) {
+                        if (imported.length === 0) throw new Error('メモが0件のため上書きできません。');
+                        notes = imported;
+                        currentNoteId = notes[0].id;
+                    } else {
+                        const existingIds = new Set(notes.map(n => n.id));
+                        imported.forEach(n => {
+                            if (existingIds.has(n.id)) {
+                                n.id = n.id + '_' + Math.random().toString(36).slice(2, 7);
+                            }
+                            notes.push(n);
+                        });
                     }
+                    persistNotes();
+                    loadNote(currentNoteId);
+                    showToast(`${imported.length} 件を復元しました`);
+                } catch (err) {
+                    alert('JSONの読み込みに失敗しました。\n' + (err && err.message ? err.message : err));
                 }
-            }
+            };
+            reader.readAsText(file, 'utf-8');
+        }
 
-            if (!hasImage) {
-                e.preventDefault();
-                const text = e.clipboardData.getData('text/plain');
-                document.execCommand('insertText', false, text);
+        // --- 本文消去 / 書式クリア ---
+        function clearBody() {
+            if (!confirm('本文の内容をすべて消去しますか？')) return;
+            if (isTextMode()) {
+                textEditor.value = '';
+                onTextEdited();
             } else {
-                setTimeout(() => {
-                    wrapUnwrappedImages();
-                    saveCurrentData();
-                }, 20);
+                editor.innerHTML = '';
+                markDirty();
+                updateStatusBar();
             }
-        });
+        }
 
-        /* --- 画像リサイズ機能関連の処理 --- */
-        function wrapImage(img) {
-            if (img.parentElement && img.parentElement.classList.contains('resizable-img-wrapper')) {
+        function clearFormatting() {
+            if (isTextMode()) {
+                showToast('TEXTモードはすでにプレーンテキストです');
                 return;
             }
+            const selection = window.getSelection();
+            if (selection && selection.rangeCount > 0 && !selection.isCollapsed) {
+                const text = selection.toString();
+                insertTextIntoRichEditor(text);
+            } else {
+                if (editor.innerText.trim() !== '' && confirm('本文全体の書式をクリアしますか？\n（※画像も消去されます）')) {
+                    editor.textContent = editor.innerText;
+                }
+            }
+            markDirty();
+            updateStatusBar();
+        }
+
+        // --- 画像リサイズ（既存互換） ---
+        function wrapImage(img) {
+            if (img.parentElement && img.parentElement.classList.contains('resizable-img-wrapper')) return;
             const wrapper = document.createElement('span');
             wrapper.className = 'resizable-img-wrapper';
-            wrapper.contentEditable = "false"; 
+            wrapper.contentEditable = 'false';
 
             const handle = document.createElement('span');
             handle.className = 'resize-handle';
@@ -690,24 +2291,20 @@
         }
 
         function wrapUnwrappedImages() {
-            const imgs = editor.querySelectorAll('img');
-            imgs.forEach(img => {
-                wrapImage(img);
-            });
+            editor.querySelectorAll('img').forEach(wrapImage);
         }
 
         function deselectAllImages() {
-            const selectedWrappers = editor.querySelectorAll('.resizable-img-wrapper.selected');
-            selectedWrappers.forEach(w => w.classList.remove('selected'));
+            editor.querySelectorAll('.resizable-img-wrapper.selected').forEach(w => w.classList.remove('selected'));
         }
 
         function setupImageResizer() {
             let activeWrapper = null;
             let isResizing = false;
-            let startX, startWidth;
+            let startX = 0;
+            let startWidth = 0;
 
-            // 画像クリック時の選択切り替え処理
-            editor.addEventListener('click', function(e) {
+            editor.addEventListener('click', (e) => {
                 const wrapper = e.target.closest('.resizable-img-wrapper');
                 if (wrapper) {
                     deselectAllImages();
@@ -717,15 +2314,13 @@
                 }
             });
 
-            // ドラッグリサイズ開始
-            editor.addEventListener('mousedown', function(e) {
+            editor.addEventListener('mousedown', (e) => {
                 if (e.target.classList.contains('resize-handle')) {
                     e.preventDefault();
                     isResizing = true;
                     activeWrapper = e.target.closest('.resizable-img-wrapper');
                     startX = e.clientX;
                     startWidth = activeWrapper.offsetWidth;
-
                     document.addEventListener('mousemove', handleMouseMove);
                     document.addEventListener('mouseup', handleMouseUp);
                 }
@@ -733,9 +2328,7 @@
 
             function handleMouseMove(e) {
                 if (!isResizing || !activeWrapper) return;
-                const currentX = e.clientX;
-                const diffX = currentX - startX;
-                const newWidth = Math.max(50, startWidth + diffX); 
+                const newWidth = Math.max(50, startWidth + (e.clientX - startX));
                 activeWrapper.style.width = newWidth + 'px';
             }
 
@@ -745,7 +2338,7 @@
                     activeWrapper = null;
                     document.removeEventListener('mousemove', handleMouseMove);
                     document.removeEventListener('mouseup', handleMouseUp);
-                    saveCurrentData();
+                    markDirty();
                 }
             }
         }
