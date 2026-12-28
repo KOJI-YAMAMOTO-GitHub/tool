@@ -22,7 +22,7 @@
 [https://koji-yamamoto-github.github.io/tool/360_photo_cropper](https://koji-yamamoto-github.github.io/tool/360_photo_cropper)
 
 ## 360°Viewer
-[https://koji-yamamoto-github.github.io/tool/360SimpleViewer](https://koji-yamamoto-github.github.io/tool/360SimpleViewer)
+[https://koji-yamamoto-github.github.io/360SimpleViewer](https://koji-yamamoto-github.github.io/360SimpleViewer)
 
 # 便利ツール
 ## ポモドーロタイマー
