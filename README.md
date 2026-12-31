@@ -35,6 +35,9 @@
 ## SNSまとめて検索
 [https://koji-yamamoto-github.github.io/SearchGTI/](https://koji-yamamoto-github.github.io/SearchGTI/)
 
+## スマホ内画像をクリップボードにコピー
+[https://koji-yamamoto-github.github.io/tool/ImageCopyToClipboardForSmartPhone](https://koji-yamamoto-github.github.io/tool/ImageCopyToClipboardForSmartPhone)
+
 ## 画像一括リサイズ・トリミング
 [https://koji-yamamoto-github.github.io/tool/resizeImg](https://koji-yamamoto-github.github.io/tool/resizeImg)
 
