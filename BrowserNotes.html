@@ -187,15 +187,6 @@
             background: var(--bg-hover);
         }
 
-        .menu-item:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-        }
-
-        .menu-item:disabled:hover {
-            background: transparent;
-        }
-
         .menu-item.danger {
             color: var(--danger);
         }
@@ -750,7 +741,6 @@
                 <div class="menu-panel">
                     <button type="button" class="menu-item" onclick="openFindBar(true); closeMenus();">置換 <span class="hint">Ctrl+H</span></button>
                     <button type="button" class="menu-item" onclick="insertDateTime(); closeMenus();">日時を挿入 <span class="hint">F5</span></button>
-                    <button type="button" class="menu-item" id="insertImageBtn" onclick="triggerInsertImage()" disabled title="画像の挿入はRICHモードでのみ利用できます">画像を挿入</button>
                     <div class="menu-sep"></div>
                     <button type="button" class="menu-item" onclick="duplicateLine(); closeMenus();">選択行を複製 <span class="hint">Ctrl+D</span></button>
                     <button type="button" class="menu-item" onclick="deleteLine(); closeMenus();">選択行を削除 <span class="hint">Ctrl+Shift+K</span></button>
@@ -872,7 +862,6 @@
 
     <!-- 隠しファイル入力 -->
     <input type="file" id="importTextInput" accept=".txt,.md,text/plain,text/markdown" style="display:none" onchange="handleImportText(event)">
-    <input type="file" id="insertImageInput" accept="image/*" style="display:none" onchange="handleInsertImage(event)">
     <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none" onchange="handleImportJSON(event)">
 
     <!-- トースト通知 -->
@@ -887,9 +876,6 @@
 
         const titleInput = document.getElementById('pagetitle');
         const modeSwitchBtn = document.getElementById('modeSwitchBtn');
-        const insertImageBtn = document.getElementById('insertImageBtn');
-        const insertImageInput = document.getElementById('insertImageInput');
-        let savedImageRange = null;
 
         const textEditorWrap = document.getElementById('textEditorWrap');
         const textEditor = document.getElementById('textEditor');
@@ -1247,7 +1233,6 @@
                 textEditor.value = note.content;
                 modeSwitchBtn.textContent = 'MODE: TEXT';
                 stMode.textContent = 'TEXT';
-                insertImageBtn.disabled = true;
                 updateLineNumbers();
             } else {
                 textEditorWrap.style.display = 'none';
@@ -1256,7 +1241,6 @@
                 wrapUnwrappedImages();
                 modeSwitchBtn.textContent = 'MODE: RICH';
                 stMode.textContent = 'RICH';
-                insertImageBtn.disabled = false;
             }
 
             isDirty = false;
@@ -1603,60 +1587,6 @@
                 markDirty();
                 updateStatusBar();
             }
-        }
-
-        function triggerInsertImage() {
-            if (isTextMode()) return;
-            const selection = window.getSelection();
-            savedImageRange = selection && selection.rangeCount > 0 && editor.contains(selection.anchorNode)
-                ? selection.getRangeAt(0).cloneRange()
-                : null;
-            insertImageInput.click();
-        }
-
-        function handleInsertImage(event) {
-            const file = event.target.files && event.target.files[0];
-            if (!file) return;
-            if (!file.type.startsWith('image/')) {
-                showToast('画像ファイルを選択してください');
-                event.target.value = '';
-                return;
-            }
-            const reader = new FileReader();
-            reader.onload = () => {
-                if (isTextMode()) return;
-                const img = document.createElement('img');
-                img.src = reader.result;
-                img.alt = file.name;
-                img.style.maxWidth = '100%';
-                const selection = window.getSelection();
-                if (savedImageRange && editor.contains(savedImageRange.commonAncestorContainer)) {
-                    selection.removeAllRanges();
-                    selection.addRange(savedImageRange);
-                } else {
-                    editor.focus();
-                    const range = document.createRange();
-                    range.selectNodeContents(editor);
-                    range.collapse(false);
-                    selection.removeAllRanges();
-                    selection.addRange(range);
-                }
-                const range = selection.getRangeAt(0);
-                range.deleteContents();
-                range.insertNode(img);
-                wrapImage(img);
-                range.setStartAfter(img.parentElement);
-                range.collapse(true);
-                selection.removeAllRanges();
-                selection.addRange(range);
-                editor.focus();
-                savedImageRange = null;
-                markDirty();
-                updateStatusBar();
-            };
-            reader.onerror = () => showToast('画像の読み込みに失敗しました');
-            reader.readAsDataURL(file);
-            event.target.value = '';
         }
 
         function insertTextIntoRichEditor(text) {
