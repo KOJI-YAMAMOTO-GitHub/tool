@@ -18,11 +18,15 @@
 ## チェキ風メーカー
 [https://koji-yamamoto-github.github.io/tool/Instax-photo-frame](https://koji-yamamoto-github.github.io/tool/Instax-photo-frame)
 
-## 360°写真クロップ
-[https://koji-yamamoto-github.github.io/tool/360_photo_cropper](https://koji-yamamoto-github.github.io/tool/360_photo_cropper)
-
-## 360°Viewer
+## 360°Viewer & Crop
 [https://koji-yamamoto-github.github.io/360SimpleViewer](https://koji-yamamoto-github.github.io/360SimpleViewer)
+
+## 360°Mosaic Editor
+[https://koji-yamamoto-github.github.io/tool/360_mosaic_Editor](https://koji-yamamoto-github.github.io/tool/360_mosaic_Editor)
+
+## 360°動画・写真 VR Viewer
+[https://koji-yamamoto-github.github.io/tool/360_vr_viewer](https://koji-yamamoto-github.github.io/tool/360_vr_viewer)
+
 
 # 便利ツール
 ## ポモドーロタイマー
@@ -42,9 +46,6 @@
 
 ## noteのカバー画像生成
 [https://koji-yamamoto-github.github.io/tool/noteCoverImageGenerator](https://koji-yamamoto-github.github.io/tool/noteCoverImageGenerator)
-
-## 360°動画・写真Viewer
-[https://koji-yamamoto-github.github.io/tool/360_vr_viewer](https://koji-yamamoto-github.github.io/tool/360_vr_viewer)
 
 # 勉強
 ## gemma4検証
