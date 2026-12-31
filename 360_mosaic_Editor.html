@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>360° Mosaic Editor</title>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #080b10;
+    --panel: #10161f;
+    --line: #263342;
+    --muted: #8b9aaa;
+    --text: #ffffff;
+    --accent: #ffffff;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    font-size: 13px;
+  }
+
+  button,
+  input {
+    font: inherit;
+  }
+
+  button,
+  .file-label {
+    border: 1px solid var(--line);
+    background: #182330;
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: 0.15s ease;
+    margin-top: 10px;
+  }
+
+  button:hover,
+  .file-label:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  button.active {
+    background: #263342;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  input[type="file"] {
+    display: none;
+  }
+
+  .app {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .topbar {
+    min-height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--line);
+    background: #0c1118;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 220px;
+  }
+
+  .brand-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .file-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .workspace {
+    width: min(1600px, 100%);
+    margin: 0 auto;
+    padding: 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 14px;
+    flex: 1;
+  }
+
+  .main-column {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .viewer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  .viewer-frame {
+    position: relative;
+    height: min(70vh, 680px);
+    min-height: 360px;
+    background: #030609;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    overflow: hidden;
+  }
+
+  #viewer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: #030609;
+    touch-action: none;
+  }
+
+  #viewer canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  #overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .panel {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    border-radius: 7px;
+    padding: 14px;
+  }
+
+  .control {
+    margin: 12px 0 15px;
+  }
+
+  .control-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+
+  .control-head label {
+    color: #e7edf4;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+
+  .control-head output {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .tool-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+
+  .tool-grid button {
+    font-size: 11px;
+  }
+
+  .action-row {
+    display: flex;
+    gap: 7px;
+    margin-top: 10px;
+  }
+
+  .action-row button {
+    flex: 1;
+    font-size: 11px;
+  }
+
+  .primary {
+    background: #24303e;
+    border-color: #ffffff;
+    color: #ffffff;
+  }
+
+  .danger {
+    color: #ff9d9d;
+  }
+
+  .statline {
+    display: flex;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 11px;
+    padding: 5px 0;
+  }
+
+  .statline strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  #count {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  @media (max-width: 850px) {
+    .workspace {
+      grid-template-columns: 1fr;
+    }
+
+    .side-panel {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .viewer-frame {
+      height: 58vh;
+      min-height: 300px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .topbar {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .side-panel {
+      display: flex;
+    }
+
+    .workspace {
+      padding: 10px;
+    }
+
+    .viewer-frame {
+      min-height: 260px;
+      height: 48vh;
+    }
+  }
+</style>
+</head>
+
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-title">360° MOSAIC EDITOR</div>
+    </div>
+    <div class="top-actions">
+      <label class="file-label">＋ ファイルを開く
+        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp">
+      </label>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="main-column">
+      <div class="viewer-head">
+        <span id="resolutionReadout">-- × --</span>
+      </div>
+      <div class="viewer-frame">
+        <div id="viewer">
+          <canvas id="overlay"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side-panel">
+      <section class="panel">
+        <button id="viewMode" class="active" style="width:100%">視点移動</button>
+        <button id="resetViewBtn" style="width:100%">視点リセット</button>
+        <button id="saveBtn" class="primary" disabled style="width:100%">画像を書き出す ↗</button>
+      </section>
+
+      <section class="panel">
+        <div class="control">
+          <div class="control-head">
+            <label for="mosaicSize">モザイクサイズ</label>
+            <output id="mosaicValue">20</output>
+          </div>
+          <input type="range" id="mosaicSize" min="3" max="100" value="20">
+        </div>
+        <div class="tool-grid">
+          <button id="rectModePanel">▭ 四角形範囲</button>
+          <button id="circleModePanel">◯ 円形範囲</button>
+        </div>
+        <div class="statline">
+          <span>モザイク済み</span>
+          <strong><span id="count">0</span> 箇所</strong>
+        </div>
+        <div class="action-row">
+          <button id="undoBtn" disabled>1つ戻す</button>
+          <button id="clearBtn" class="danger" disabled>全てリセット</button>
+        </div>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<script>
+// ==========================================
+// DOM要素・状態変数の初期化
+// ==========================================
+
+const viewer = document.getElementById("viewer");
+const overlay = document.getElementById("overlay");
+const overlayCtx = overlay.getContext("2d");
+
+const fileInput = document.getElementById("fileInput");
+const resolutionReadout = document.getElementById("resolutionReadout");
+
+const viewModeBtn = document.getElementById("viewMode");
+const rectModeBtn = document.getElementById("rectModePanel");
+const circleModeBtn = document.getElementById("circleModePanel");
+const resetViewBtn = document.getElementById("resetViewBtn");
+
+const mosaicSlider = document.getElementById("mosaicSize");
+const mosaicValue = document.getElementById("mosaicValue");
+const countEl = document.getElementById("count");
+const undoBtn = document.getElementById("undoBtn");
+const clearBtn = document.getElementById("clearBtn");
+const saveBtn = document.getElementById("saveBtn");
+
+// Three.js関連
+let renderer;
+let scene;
+let camera;
+let sphere;
+let texture;
+const raycaster = new THREE.Raycaster();
+
+// 画像編集用キャンバス
+// sourceCanvas: 画面表示・書き出し用の合成結果
+// baseCanvas:   モザイク処理前の元画像（再合成のたびに参照して劣化を防ぐ）
+let sourceCanvas = null;
+let sourceCtx = null;
+let baseCanvas = null;
+let sourceBaseName = "360_mosaic_result";
+
+// 操作モード（"view" | "rect" | "circle"）
+let mode = "view";
+
+// カメラ角度・視野角（ズーム）
+let yaw = 0;
+let pitch = 0;
+let fov = 75;
+
+// 単一ポインター（ドラッグ操作）の状態
+let dragging = false;
+let startX = 0;
+let startY = 0;
+let currentX = 0;
+let currentY = 0;
+
+// 複数ポインター（ピンチ操作）の状態
+const activePointers = new Map();
+let pinchStartDist = null;
+let pinchStartFov = null;
+
+// モザイク領域（元画像上のピクセル座標のポリゴン配列）とUndo履歴
+let regions = [];
+let history = [];
+
+// ==========================================
+// Three.js 360°ビューアーの初期化・更新
+// ==========================================
+
+/**
+ * WebGLレンダラー・カメラ・内向き球体メッシュを初期化する。
+ * 球体のXスケールを反転させることで、内側から全天球画像を正常な向きで見られるようにする。
+ */
+function initViewer() {
+  if (renderer) return;
+
+  scene = new THREE.Scene();
+
+  camera = new THREE.PerspectiveCamera(
+    fov,
+    viewer.clientWidth / viewer.clientHeight,
+    0.1,
+    1000
+  );
+  camera.position.set(0, 0, 0);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+  viewer.insertBefore(renderer.domElement, overlay);
+  renderer.domElement.style.position = "absolute";
+  renderer.domElement.style.inset = "0";
+
+  const geometry = new THREE.SphereGeometry(500, 128, 96);
+  geometry.scale(-1, 1, 1);
+
+  const material = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  sphere = new THREE.Mesh(geometry, material);
+  scene.add(sphere);
+
+  resizeViewer();
+  animate();
+}
+
+/**
+ * ビューアーとオーバーレイCanvasのサイズをコンテナに合わせる。
+ */
+function resizeViewer() {
+  if (!renderer) return;
+
+  const w = viewer.clientWidth;
+  const h = viewer.clientHeight;
+
+  renderer.setSize(w, h, false);
+
+  camera.aspect = w / h;
+  camera.fov = fov;
+  camera.updateProjectionMatrix();
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  overlay.width = w * dpr;
+  overlay.height = h * dpr;
+  overlayCtx.setTransform(overlay.width / w, 0, 0, overlay.height / h, 0, 0);
+
+  drawSelection();
+}
+
+window.addEventListener("resize", resizeViewer);
+
+/**
+ * yaw / pitch / fov の値からカメラの向きと視野角を更新する。
+ */
+function updateCamera() {
+  const phi = THREE.MathUtils.degToRad(90 - pitch);
+  const theta = THREE.MathUtils.degToRad(yaw);
+
+  const direction = new THREE.Vector3().setFromSphericalCoords(1, phi, theta);
+  camera.lookAt(direction);
+  camera.fov = fov;
+  camera.updateProjectionMatrix();
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (!renderer) return;
+
+  updateCamera();
+  renderer.render(scene, camera);
+}
+
+/**
+ * sourceCanvasの内容をThree.jsのテクスチャへ反映する。
+ */
+function updateTexture() {
+  if (!sourceCanvas || !sphere) return;
+  if (texture) texture.dispose();
+
+  texture = new THREE.CanvasTexture(sourceCanvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+
+  sphere.material.map = texture;
+  sphere.material.color.set(0xffffff);
+  sphere.material.needsUpdate = true;
+
+  renderer.render(scene, camera);
+}
+
+// ==========================================
+// 画像読み込み
+// ==========================================
+
+fileInput.addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  sourceBaseName = file.name.replace(/\.[^/.]+$/, "") || "360_mosaic_result";
+
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    const img = new Image();
+    img.onload = () => {
+      initViewer();
+
+      // 表示・書き出し用キャンバス
+      sourceCanvas = document.createElement("canvas");
+      sourceCanvas.width = img.naturalWidth;
+      sourceCanvas.height = img.naturalHeight;
+      sourceCtx = sourceCanvas.getContext("2d");
+      sourceCtx.drawImage(img, 0, 0);
+
+      // 元画像のバックアップ用キャンバス
+      baseCanvas = document.createElement("canvas");
+      baseCanvas.width = img.naturalWidth;
+      baseCanvas.height = img.naturalHeight;
+      baseCanvas.getContext("2d").drawImage(img, 0, 0);
+
+      regions = [];
+      history = [];
+
+      yaw = 0;
+      pitch = 0;
+      fov = 75;
+
+      resolutionReadout.textContent = `${img.naturalWidth} × ${img.naturalHeight}`;
+      updateTexture();
+      updateUIState();
+    };
+    img.src = event.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+// ==========================================
+// モード切り替え・UI更新
+// ==========================================
+
+function setMode(newMode) {
+  mode = newMode;
+
+  viewModeBtn.classList.toggle("active", mode === "view");
+  rectModeBtn.classList.toggle("active", mode === "rect");
+  circleModeBtn.classList.toggle("active", mode === "circle");
+
+  viewer.style.cursor = mode === "view" ? "grab" : "crosshair";
+  drawSelection();
+}
+
+function updateUIState() {
+  countEl.textContent = regions.length;
+  undoBtn.disabled = history.length === 0;
+  clearBtn.disabled = regions.length === 0;
+  saveBtn.disabled = !sourceCanvas;
+}
+
+viewModeBtn.addEventListener("click", () => setMode("view"));
+rectModeBtn.addEventListener("click", () => setMode("rect"));
+circleModeBtn.addEventListener("click", () => setMode("circle"));
+
+resetViewBtn.addEventListener("click", () => {
+  yaw = 0;
+  pitch = 0;
+  fov = 75;
+});
+
+// ==========================================
+// 画面座標 → 360°画像座標の変換
+// ==========================================
+
+/**
+ * ビューアー上のスクリーン座標(x, y)からレイを飛ばし、
+ * 球体表面のUV座標(u, v)を取得する。
+ */
+function screenToUV(x, y) {
+  const rect = viewer.getBoundingClientRect();
+  const nx = (x / rect.width) * 2 - 1;
+  const ny = -(y / rect.height) * 2 + 1;
+
+  raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
+  const hits = raycaster.intersectObject(sphere);
+  if (!hits.length) return null;
+
+  return { u: hits[0].uv.x, v: hits[0].uv.y };
+}
+
+/**
+ * ドラッグで指定された矩形/楕円の輪郭を細かい頂点列として生成する。
+ * 球面へ投影した際に直線が湾曲するため、辺や円周を分割してサンプリングする。
+ */
+function getScreenPolygon() {
+  const x1 = Math.min(startX, currentX);
+  const x2 = Math.max(startX, currentX);
+  const y1 = Math.min(startY, currentY);
+  const y2 = Math.max(startY, currentY);
+  const points = [];
+
+  if (mode === "rect") {
+    const steps = 24;
+    for (let i = 0; i <= steps; i++) points.push({ x: x1 + (x2 - x1) * (i / steps), y: y1 });
+    for (let i = 1; i <= steps; i++) points.push({ x: x2, y: y1 + (y2 - y1) * (i / steps) });
+    for (let i = 1; i <= steps; i++) points.push({ x: x2 - (x2 - x1) * (i / steps), y: y2 });
+    for (let i = 1; i <= steps; i++) points.push({ x: x1, y: y2 - (y2 - y1) * (i / steps) });
+  } else {
+    const cx = (x1 + x2) / 2;
+    const cy = (y1 + y2) / 2;
+    const rx = (x2 - x1) / 2;
+    const ry = (y2 - y1) / 2;
+    const segments = 96;
+    for (let i = 0; i < segments; i++) {
+      const angle = (i / segments) * Math.PI * 2;
+      points.push({ x: cx + Math.cos(angle) * rx, y: cy + Math.sin(angle) * ry });
+    }
+  }
+
+  return points;
+}
+
+/**
+ * スクリーン上の輪郭点列を、正距円筒図法（元画像）のピクセル座標へ変換する。
+ * 経度の継ぎ目（u=0 と u=1 の境界）を跨いだ際にポリゴンが裏返らないよう、
+ * 隣接点との差が ±0.5 を超えた場合は ±1 して連続させる。
+ */
+function unwrapPolygon(points) {
+  const result = [];
+  let previousU = null;
+
+  for (const point of points) {
+    const uv = screenToUV(point.x, point.y);
+    if (!uv) return null;
+
+    let u = uv.u;
+    if (previousU !== null) {
+      while (u - previousU > 0.5) u -= 1;
+      while (u - previousU < -0.5) u += 1;
+    }
+
+    result.push({
+      x: u * sourceCanvas.width,
+      y: (1 - uv.v) * sourceCanvas.height
+    });
+    previousU = u;
+  }
+
+  return result;
+}
+
+// ==========================================
+// 選択範囲プレビューの描画
+// ==========================================
+
+function drawSelection() {
+  if (!overlayCtx) return;
+
+  const w = viewer.clientWidth;
+  const h = viewer.clientHeight;
+  overlayCtx.clearRect(0, 0, w, h);
+
+  if (!dragging || mode === "view") return;
+
+  const x = Math.min(startX, currentX);
+  const y = Math.min(startY, currentY);
+  const rw = Math.abs(currentX - startX);
+  const rh = Math.abs(currentY - startY);
+
+  overlayCtx.fillStyle = "rgba(255,255,255,0.14)";
+  overlayCtx.strokeStyle = "#ffffff";
+  overlayCtx.lineWidth = 2;
+  overlayCtx.setLineDash([6, 4]);
+
+  overlayCtx.beginPath();
+  if (mode === "rect") {
+    overlayCtx.rect(x, y, rw, rh);
+  } else {
+    overlayCtx.ellipse(x + rw / 2, y + rh / 2, rw / 2, rh / 2, 0, 0, Math.PI * 2);
+  }
+  overlayCtx.fill();
+  overlayCtx.stroke();
+  overlayCtx.setLineDash([]);
+}
+
+// ==========================================
+// ポインター操作（視点移動・範囲選択・ピンチズーム）
+// ==========================================
+
+function getPinchDistance() {
+  const pts = Array.from(activePointers.values());
+  if (pts.length < 2) return null;
+  return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+}
+
+viewer.addEventListener("pointerdown", (e) => {
+  if (!sourceCanvas || e.target === overlay) return;
+
+  const rect = viewer.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+
+  activePointers.set(e.pointerId, { x, y });
+  viewer.setPointerCapture(e.pointerId);
+
+  // 2本目の指が触れた場合は範囲選択を中断し、ピンチズームに切り替える
+  if (activePointers.size >= 2) {
+    dragging = false;
+    drawSelection();
+    pinchStartDist = getPinchDistance();
+    pinchStartFov = fov;
+    return;
+  }
+
+  startX = x;
+  startY = y;
+  currentX = x;
+  currentY = y;
+  dragging = true;
+});
+
+viewer.addEventListener("pointermove", (e) => {
+  if (!sourceCanvas) return;
+
+  const rect = viewer.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+
+  if (activePointers.has(e.pointerId)) {
+    activePointers.set(e.pointerId, { x, y });
+  }
+
+  // ピンチ操作中は2点間の距離比からFOVを調整
+  if (activePointers.size >= 2) {
+    const dist = getPinchDistance();
+    if (dist && pinchStartDist) {
+      const scale = pinchStartDist / dist;
+      fov = Math.max(25, Math.min(110, pinchStartFov * scale));
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    return;
+  }
+
+  if (!dragging) return;
+
+  if (mode === "view") {
+    const dx = x - currentX;
+    const dy = y - currentY;
+
+    yaw += dx * 0.2;
+    pitch = Math.max(-85, Math.min(85, pitch + dy * 0.2));
+  }
+
+  currentX = x;
+  currentY = y;
+  drawSelection();
+});
+
+function handlePointerEnd(e) {
+  activePointers.delete(e.pointerId);
+  if (activePointers.size < 2) {
+    pinchStartDist = null;
+    pinchStartFov = null;
+  }
+
+  if (!dragging) return;
+  dragging = false;
+
+  if (mode !== "view") {
+    // クリック程度の極小ドラッグは無視する
+    if (Math.abs(currentX - startX) < 5 || Math.abs(currentY - startY) < 5) {
+      drawSelection();
+      return;
+    }
+
+    const polygon = unwrapPolygon(getScreenPolygon());
+    if (polygon) {
+      history.push(regions.map((r) => r.map((p) => ({ ...p }))));
+      regions.push(polygon);
+      applyAllMosaics();
+      updateUIState();
+    }
+  }
+
+  drawSelection();
+}
+
+viewer.addEventListener("pointerup", handlePointerEnd);
+viewer.addEventListener("pointercancel", handlePointerEnd);
+
+// マウスホイールによるズーム
+viewer.addEventListener("wheel", (e) => {
+  if (!sourceCanvas) return;
+  e.preventDefault();
+
+  fov = Math.max(25, Math.min(110, fov + e.deltaY * 0.04));
+  camera.fov = fov;
+  camera.updateProjectionMatrix();
+}, { passive: false });
+
+// ==========================================
+// モザイク処理・合成
+// ==========================================
+
+/**
+ * 経度の継ぎ目を跨ぐポリゴンに対応するため、左右に画像幅ぶんずらした3箇所で描画する。
+ */
+function drawWrappedPolygon(ctx, polygon, width, callback) {
+  for (let shift = -1; shift <= 1; shift++) {
+    ctx.save();
+    ctx.beginPath();
+    polygon.forEach((p, i) => {
+      const x = p.x + shift * width;
+      if (i === 0) ctx.moveTo(x, p.y);
+      else ctx.lineTo(x, p.y);
+    });
+    ctx.closePath();
+    callback(ctx);
+    ctx.restore();
+  }
+}
+
+/**
+ * 元画像(baseCanvas)を縮小→補間なしで再拡大してモザイク画像を生成し、
+ * 登録されたすべてのポリゴン範囲でクリップして合成する。
+ */
+function applyAllMosaics() {
+  if (!sourceCanvas || !baseCanvas) return;
+
+  const width = sourceCanvas.width;
+  const height = sourceCanvas.height;
+  const size = Number(mosaicSlider.value);
+
+  // モザイク生成用の縮小キャンバス
+  const small = document.createElement("canvas");
+  small.width = Math.max(1, Math.ceil(width / size));
+  small.height = Math.max(1, Math.ceil(height / size));
+  small.getContext("2d").drawImage(baseCanvas, 0, 0, small.width, small.height);
+
+  // 補間なしで元解像度へ引き伸ばしてドット状にする
+  const pixelated = document.createElement("canvas");
+  pixelated.width = width;
+  pixelated.height = height;
+  const pixelCtx = pixelated.getContext("2d");
+  pixelCtx.imageSmoothingEnabled = false;
+  pixelCtx.drawImage(small, 0, 0, width, height);
+
+  // 毎回きれいな元画像から描き直す
+  sourceCtx.clearRect(0, 0, width, height);
+  sourceCtx.drawImage(baseCanvas, 0, 0);
+
+  for (const polygon of regions) {
+    drawWrappedPolygon(sourceCtx, polygon, width, (ctx) => {
+      ctx.clip();
+      ctx.drawImage(pixelated, 0, 0);
+    });
+  }
+
+  updateTexture();
+}
+
+mosaicSlider.addEventListener("input", () => {
+  mosaicValue.textContent = mosaicSlider.value;
+});
+
+mosaicSlider.addEventListener("change", () => {
+  if (regions.length > 0) applyAllMosaics();
+});
+
+// ==========================================
+// 取り消し・全解除・書き出し
+// ==========================================
+
+undoBtn.addEventListener("click", () => {
+  if (!history.length) return;
+  regions = history.pop();
+  applyAllMosaics();
+  updateUIState();
+});
+
+clearBtn.addEventListener("click", () => {
+  if (!sourceCanvas || !baseCanvas) return;
+  regions = [];
+  history = [];
+
+  sourceCtx.clearRect(0, 0, sourceCanvas.width, sourceCanvas.height);
+  sourceCtx.drawImage(baseCanvas, 0, 0);
+
+  updateTexture();
+  updateUIState();
+});
+
+saveBtn.addEventListener("click", () => {
+  if (!sourceCanvas) return;
+
+  const link = document.createElement("a");
+  link.download = `${sourceBaseName}_mosaic.jpg`;
+  link.href = sourceCanvas.toDataURL("image/jpeg", 0.98);
+  link.click();
+});
+</script>
+</body>
+</html>
